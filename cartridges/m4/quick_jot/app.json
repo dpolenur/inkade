@@ -1,0 +1,16 @@
+{
+  "id": "com.inkade.quick_jot",
+  "name": "Quick-Jot",
+  "version": "1.0.0",
+  "author": "Inkade",
+  "category": "utility",
+  "runtime": "lua",
+  "entry": "main.lua",
+  "orientation": "portrait",
+  "pixelFormat": "mono",
+  "memoryLimitKb": 768,
+  "permissions": [
+    "storage_write"
+  ],
+  "inkadeMinApi": 1
+}

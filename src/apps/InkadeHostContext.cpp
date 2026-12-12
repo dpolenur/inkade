@@ -17,6 +17,10 @@
 #include <cstring>
 #include <vector>
 
+#ifdef SIMULATOR
+#include <HalGPIO.h>
+#endif
+
 #include "AppInputState.h"
 #include "AppNetClient.h"
 #include "AppUiWidgets.h"
@@ -407,12 +411,12 @@ void cSysSleepMs(InkadeAppContext* ctx, uint32_t ms) {
     resetTaskWatchdogIfSubscribed();
     if (ctx && ctx->abortRequested.load()) break;
     if (ctx && ctx->mappedInput && ctx->inputState) {
+#ifdef SIMULATOR
+      gpio.beginFrame();
+#endif
       ctx->mappedInput->update(true);
       ctx->inputState->poll(*ctx->mappedInput, millis());
-      if (ctx->inputState->escapeChordTriggered()) {
-        ctx->abortRequested.store(true);
-        break;
-      }
+      if (ctx->inputState->escapeChordTriggered()) break;
     }
     delay(10);
   }

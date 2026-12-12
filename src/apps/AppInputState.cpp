@@ -64,7 +64,7 @@ void AppInputState::reset(uint32_t permissions) {
 }
 
 void AppInputState::poll(const MappedInputManager& mappedInput, uint32_t nowMs) {
-  escapeTriggered_ = false;
+  // A blocking modal can detect the hold. Keep it pending until the host acknowledges it.
   touch_ = TouchEvents{};
 
   // System Escape Chord: unconditional 1500 ms Back hold
@@ -158,14 +158,19 @@ void AppInputState::poll(const MappedInputManager& mappedInput, uint32_t nowMs) 
   }
 }
 
+void AppInputState::consumeEdges() {
+  std::memset(justPressed_, 0, sizeof(justPressed_));
+  std::memset(justReleased_, 0, sizeof(justReleased_));
+  std::memset(repeatDue_, 0, sizeof(repeatDue_));
+  touch_ = TouchEvents{};
+}
+
 void AppInputState::acknowledgeEscapeOverlay(const MappedInputManager& mappedInput) {
   escapeTriggered_ = false;
   backHeldForEscape_ = mappedInput.isPressed(MappedInputManager::Button::Back);
   suppressNextBackRelease_ = backHeldForEscape_;
+  consumeEdges();
   for (int i = 0; i < INK_BTN_COUNT; ++i) {
-    justPressed_[i] = false;
-    justReleased_[i] = false;
-    repeatDue_[i] = false;
     down_[i] = mappedInput.isPressed(toMappedButton(static_cast<InkButton>(i)));
   }
 }

@@ -6,6 +6,10 @@
 #include <SecureHttpClient.h>
 #include <WiFi.h>
 
+#ifdef SIMULATOR
+#include <HalGPIO.h>
+#endif
+
 #include "AppInputState.h"
 #include "MappedInputManager.h"
 #include "WifiCredentialStore.h"
@@ -32,6 +36,8 @@ bool AppNetClient::isConnected() const {
 bool AppNetClient::connect(const MappedInputManager* mappedInput, AppInputState* inputState) {
   if (!hasPermission()) return false;
   if (WiFi.status() == WL_CONNECTED) return true;
+  // Never switch a developer server from access-point mode to station mode.
+  if (devServerOwnsWifi_) return false;
 
   WIFI_STORE.loadFromFile();
   const auto count = WIFI_STORE.getCredentialCount();
@@ -69,10 +75,13 @@ bool AppNetClient::connect(const MappedInputManager* mappedInput, AppInputState*
         return false;
       }
       if (mappedInput && inputState) {
+#ifdef SIMULATOR
+        gpio.beginFrame();
+#endif
         mappedInput->update(true);
         inputState->poll(*mappedInput, millis());
         if (inputState->escapeChordTriggered()) {
-          if (abortFlag_) abortFlag_->store(true);
+          disconnect();
           return false;
         }
       }

@@ -120,6 +120,7 @@ Define callbacks on the global `ink` table (or `ink.run({...})`):
 * `ink.storage.kvGet(key, [default])`, `ink.storage.kvSet(key, value)` (persisted JSON/NVS-style store)
 * `ink.storage.openAsset(relPath)` -> read-only handle inside app cartridge
 * `ink.storage.openData(relPath, mode)` -> read/write handle inside `appdata/<id>/`
+* `ink.storage.exportMarkdown(text)` (M4) asks the user to approve a new Markdown file in `/notes/`. Requires `storage_write`. Pass 1–4096 bytes without embedded NULs. Firmware chooses a fresh name and returns the absolute path on success, or `nil` with `permission_denied`, `invalid_note`, `cancelled` or `write_failed`. See [Quick-Jot](../../cartridges/m4/quick_jot/main.lua).
 
 #### `ink.net` (Requires `"permissions": ["network"]`)
 * `ink.net.isAvailable()` -> checks manifest permission & saved Wi-Fi credentials

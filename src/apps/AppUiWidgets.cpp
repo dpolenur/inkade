@@ -6,7 +6,9 @@
 #include <Arduino.h>
 #include <GfxRenderer.h>
 #include <HalDisplay.h>
+#include <HalGPIO.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Utf8.h>
 
 #include <algorithm>
@@ -197,6 +199,10 @@ AppUiWidgets::AppUiWidgets(GfxRenderer& renderer, const MappedInputManager& mapp
 bool AppUiWidgets::pumpModalFrame() {
   resetTaskWatchdogIfSubscribed();
   delay(kModalPollDelayMs);
+#ifdef SIMULATOR
+  // The blocking modal owns the frame loop until control returns to the app.
+  gpio.beginFrame();
+#endif
   mappedInput_.update(true);
   inputState_.poll(mappedInput_, millis());
   if (inputState_.escapeChordTriggered()) {
@@ -206,6 +212,13 @@ bool AppUiWidgets::pumpModalFrame() {
     return false;
   }
   return true;
+}
+
+void AppUiWidgets::restoreAfterModal() {
+  // The app may still be dispatching the button that opened this modal.
+  inputState_.consumeEdges();
+  RenderLock lock;
+  display_.repaintFrontBuffer(renderer_);
 }
 
 void AppUiWidgets::showToast(const char* message, uint32_t durationMs) {
@@ -231,6 +244,17 @@ void AppUiWidgets::tickToast(uint32_t nowMs) {
 }
 
 bool AppUiWidgets::confirm(const char* title, const char* body) {
+  const int w = renderer_.getScreenWidth();
+  const int h = renderer_.getScreenHeight();
+  const int boxW = std::min(w - 36, 400);
+  const int bx = (w - boxW) / 2;
+  const int btnW = (boxW - 48) / 2;
+  constexpr int btnH = 40;
+  const int cancelX = bx + 16;
+  const int okX = cancelX + btnW + 16;
+  int btnY = 0;
+  const char* cancel = tr(STR_CANCEL);
+  const char* ok = tr(STR_OK_BUTTON);
   bool selectedOk = true;
   bool dirty = true;
   bool result = false;
@@ -238,16 +262,11 @@ bool AppUiWidgets::confirm(const char* title, const char* body) {
   while (true) {
     if (dirty) {
       RenderLock lock;
-      const int w = renderer_.getScreenWidth();
-      const int h = renderer_.getScreenHeight();
-      const int boxW = std::min(w - 36, 400);
       const auto bodyLines =
           renderer_.wrappedText(UI_10_FONT_ID, body ? body : "", boxW - 32, 6, EpdFontFamily::REGULAR);
       const int titleH = renderer_.getLineHeight(UI_12_FONT_ID);
       const int lineH = renderer_.getLineHeight(UI_10_FONT_ID);
-      const int btnH = 40;
       const int boxH = 20 + titleH + 12 + static_cast<int>(bodyLines.size()) * lineH + 20 + btnH + 18;
-      const int bx = (w - boxW) / 2;
       const int by = (h - boxH) / 2;
 
       renderer_.fillRect(bx - 2, by - 2, boxW + 4, boxH + 4, true);
@@ -262,20 +281,17 @@ bool AppUiWidgets::confirm(const char* title, const char* body) {
         y += lineH;
       }
 
-      const int btnW = (boxW - 48) / 2;
-      const int btnY = by + boxH - btnH - 16;
-      const int cancelX = bx + 16;
-      const int okX = cancelX + btnW + 16;
+      btnY = by + boxH - btnH - 16;
 
       renderer_.fillRect(cancelX, btnY, btnW, btnH, !selectedOk);
       if (selectedOk) renderer_.drawRect(cancelX, btnY, btnW, btnH, 1, true);
-      const int cw = renderer_.getTextWidth(UI_10_FONT_ID, "Cancel");
-      renderer_.drawText(UI_10_FONT_ID, cancelX + (btnW - cw) / 2, btnY + (btnH - lineH) / 2, "Cancel", selectedOk);
+      const int cw = renderer_.getTextWidth(UI_10_FONT_ID, cancel);
+      renderer_.drawText(UI_10_FONT_ID, cancelX + (btnW - cw) / 2, btnY + (btnH - lineH) / 2, cancel, selectedOk);
 
       renderer_.fillRect(okX, btnY, btnW, btnH, selectedOk);
       if (!selectedOk) renderer_.drawRect(okX, btnY, btnW, btnH, 1, true);
-      const int ow = renderer_.getTextWidth(UI_10_FONT_ID, "OK");
-      renderer_.drawText(UI_10_FONT_ID, okX + (btnW - ow) / 2, btnY + (btnH - lineH) / 2, "OK", !selectedOk);
+      const int ow = renderer_.getTextWidth(UI_10_FONT_ID, ok);
+      renderer_.drawText(UI_10_FONT_ID, okX + (btnW - ow) / 2, btnY + (btnH - lineH) / 2, ok, !selectedOk);
 
       renderer_.displayBuffer(HalDisplay::FAST_REFRESH);
       dirty = false;
@@ -297,28 +313,21 @@ bool AppUiWidgets::confirm(const char* title, const char* body) {
       result = false;
       break;
     } else if (inputState_.touchEvents().tap) {
-      const int w = renderer_.getScreenWidth();
-      const int h = renderer_.getScreenHeight();
-      const int boxW = std::min(w - 36, 400);
-      const int btnW = (boxW - 48) / 2;
-      const int bx = (w - boxW) / 2;
-      const int cancelX = bx + 16;
-      const int okX = cancelX + btnW + 16;
       const int tx = inputState_.touchEvents().x;
       const int ty = inputState_.touchEvents().y;
-      if (ty > h / 2 && tx >= cancelX && tx <= cancelX + btnW) {
+      if (ty < btnY || ty >= btnY + btnH) continue;
+      if (tx >= cancelX && tx < cancelX + btnW) {
         result = false;
         break;
       }
-      if (ty > h / 2 && tx >= okX && tx <= okX + btnW) {
+      if (tx >= okX && tx < okX + btnW) {
         result = true;
         break;
       }
     }
   }
 
-  RenderLock lock;
-  display_.repaintFrontBuffer(renderer_);
+  restoreAfterModal();
   return result;
 }
 
@@ -406,8 +415,7 @@ int AppUiWidgets::menu(const char* title, const std::vector<std::string>& items)
     }
   }
 
-  RenderLock lock;
-  display_.repaintFrontBuffer(renderer_);
+  restoreAfterModal();
   return result;
 }
 
@@ -579,8 +587,7 @@ bool AppUiWidgets::promptText(const char* title, const char* initial, size_t max
 
 done_keyboard:
   if (accepted) outText = std::move(text);
-  RenderLock lock;
-  display_.repaintFrontBuffer(renderer_);
+  restoreAfterModal();
   return accepted;
 }
 
@@ -717,7 +724,6 @@ bool AppUiWidgets::pickFile(const char* startDir, const std::vector<std::string>
     }
   }
 
-  RenderLock lock;
-  display_.repaintFrontBuffer(renderer_);
+  restoreAfterModal();
   return picked;
 }

@@ -1,0 +1,14 @@
+{
+  "id": "com.inkade.sudoku",
+  "name": "Sudoku Six",
+  "version": "1.0.0",
+  "author": "Inkade",
+  "category": "game",
+  "runtime": "wasm",
+  "entry": "main.wasm",
+  "orientation": "portrait",
+  "pixelFormat": "gray4",
+  "memoryLimitKb": 1024,
+  "permissions": [],
+  "inkadeMinApi": 1
+}

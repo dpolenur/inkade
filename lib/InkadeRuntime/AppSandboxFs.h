@@ -38,6 +38,10 @@ class AppSandboxFs {
   int writeData(int handle, const uint8_t* src, size_t len);
   bool closeData(int handle);
 
+  static bool validMarkdown(std::string_view text);
+  // Called after the host's save prompt. Guests supply content only.
+  bool exportMarkdown(std::string_view text, uint32_t stamp, char (&path)[32]);
+
   // Utility to remove an app's saved data directory recursively
   static bool wipeAppData(const std::string& appId, const char* appDataRoot = "/.crosspoint/appdata");
 

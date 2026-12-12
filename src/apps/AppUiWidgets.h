@@ -44,4 +44,5 @@ class AppUiWidgets {
   uint32_t toastExpiresAtMs_ = 0;
 
   bool pumpModalFrame();
+  void restoreAfterModal();
 };

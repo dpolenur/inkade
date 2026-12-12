@@ -692,6 +692,8 @@ STR_POWER_DOUBLE_CLICK: "Double click"
 
 STR_APP_FAULT: "App fault"
 STR_APP_RELOAD: "Reload"
+STR_APP_SAVE_NOTE: "Save Markdown note?"
+STR_APP_SAVE_NOTE_BODY: "Allow this app to create a new .md file in /notes on the SD card?"
 STR_WASM_WATCHDOG: "guest watchdog timeout"
 STR_WASM_BUDGET: "instruction limit exceeded"
 STR_WASM_BUFFER: "Invalid guest buffer"

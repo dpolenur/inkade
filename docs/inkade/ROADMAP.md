@@ -101,12 +101,44 @@ To reproduce, run `bash test/inkade_m3/build_guests.sh <output>` in WSL. Pass th
 
 ---
 
-## Milestone 4 (M4): Starter App & Game Cartridge Pack
+## Milestone 4 (M4) — Starter app and game cartridges
 
-**Goal:** Validate real-world ergonomics on X4 Classic by shipping reference `.lua` and `.wasm` cartridges (installable to `/apps/`):
+**Implemented and verified on host and emulators, December 12, 2026. Physical X4 Classic verification remains open.**
 
-1. **Minesweeper & 2048** (`.lua`) — Validates `FAST_MONO` dirty-rect speed and 4-key + rocker button ergonomics.
-2. **Chess / Sudoku** (`.wasm`) — Validates WAMR compute performance (AI search) and `PARTIAL_GRAY` board rendering.
-3. **Quick-Jot / Markdown Notes** (`.lua`) — Validates `ink.ui.promptText()` D-pad keyboard + `"storage_write"` file integration with the native `.md` reader.
-4. **Flashcards (CSV/Anki-lite)** (`.lua`) — Validates persistent `appdata` SRS state and typography.
-5. **Opt-In Network Demo (Weather / RSS Reader)** (`.lua`) — Validates `"permissions": ["network"]` on-demand Wi-Fi spin-up and teardown.
+Copy the six English-language [installable cartridges](../../cartridges/m4/apps/) to `/apps/` on the SD card and open **Apps & Games**. The [cartridge guide](../../cartridges/m4/README.md) covers controls, rebuilding, custom decks and emulator commands. The pack occupies 13,358 bytes before filesystem overhead.
+
+| Cartridge | Runtime | What it exercises |
+| --- | --- | --- |
+| Mine Atlas | Lua | An 8×8 minefield with a safe opening, flags, flood fill and small cursor updates in fast monochrome mode. |
+| Fold 2048 | Lua | A 5×4 sliding puzzle with a next-tile preview, one-step undo and directional controls. |
+| Sudoku Six | Wasm | Three 6×6 puzzles with partial grayscale redraws. The hint search checks up to 40 positions per update and preserves player entries if it fails. |
+| Quick-Jot | Lua | A 160-byte private draft, D-pad keyboard and confirmed Markdown export for the native reader. |
+| Flashcards | Lua | A bundled CSV deck and persistent review intervals measured in cards reviewed, so scheduling works offline. |
+| Weather Desk | Lua | Confirm requests current temperature and wind for one of four cities. The app releases its own Wi-Fi after each attempt and leaves developer-server connections alone. |
+
+**Firmware behavior.** The new [Markdown export API](APP_SDK.md) requires `storage_write` and on-device confirmation for each file. Firmware accepts 1–4,096 bytes without embedded NULs and picks an unused name under `/notes/`. Holding Back in a modal or during a connection attempt or guest sleep leaves the system menu available. After a grayscale app exits, the next screen uses a full refresh to clear residual board marks.
+
+**Verification**
+
+- `bash scripts/run_inkade_host_tests.sh` passed M1–M4, including a byte comparison of all six rebuilt packages, idle redraw checks, dirty bounds, Sudoku hints, review persistence, export permissions and filename collisions. `bash scripts/wsl_build.sh test` passed the Python checks and all 1,245 CTest cases.
+- `scripts/wsl_build.sh` passed for `x4c`, `x4pro` and `sim-build`. The Classic simulator exercised all six cartridges with buttons, held Back inside the keyboard, opened the exported note in the native reader, and tested missing credentials and a simulated weather response. The M3 Classic button regression also passed.
+- On x4pro, `eink-qemu` passed all 741 steps in [the M4 test](../../test/qemu/m4_e2e.steps) and all 636 M3 regression steps. Tapping below OK left the confirmation screen unchanged. Tapping OK exported one note. Sudoku placed a hint and the subsequent Weather Desk screen was clear. The emulator reported its missing IMU at boot. The M3 trap probe produced its expected fault and recovered.
+
+| Target | Static RAM (bytes) | Flash used (bytes) | Firmware binary (bytes) |
+| --- | ---: | ---: | ---: |
+| x4c | 115,796 | 5,724,291 | 5,729,552 |
+| x4pro | 115,940 | 5,745,530 | 5,750,800 |
+
+Compared with M3, x4c used 904 additional bytes of flash and the same static RAM.
+
+| x4pro emulator state | Free PSRAM (bytes) | Largest free block (bytes) |
+| --- | ---: | ---: |
+| Before launch | 7,567,504 | 7,567,504 |
+| Sudoku Six running | 6,101,124 | 6,101,124 |
+| After all six apps exited | 7,567,504 | 7,567,504 |
+| After 30 warm-up cycles | 7,561,736 | 6,095,360 |
+| After 50 more Sudoku launch/exit cycles | 7,561,736 | 6,095,360 |
+
+The warmed launcher retained the same free PSRAM and largest block across the 50 measured cycles. Heap inspection found no corrupt blocks.
+
+**Physical X4 Classic check.** Flash the x4c image and install the pack. Check rocker navigation, short and held Back, fast cursor updates and grayscale legibility. Exit Sudoku and check for residual marks. Save and cancel notes, open a saved note in Browse Files, and check that review progress survives a restart. Try a live weather request with saved Wi-Fi, then interrupt an unavailable connection with Back and resume. Verify radio teardown, developer access-point continuity and stable warmed PSRAM over repeated launches.

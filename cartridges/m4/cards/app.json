@@ -1,0 +1,14 @@
+{
+  "id": "com.inkade.cards",
+  "name": "Flashcards",
+  "version": "1.0.0",
+  "author": "Inkade",
+  "category": "utility",
+  "runtime": "lua",
+  "entry": "main.lua",
+  "orientation": "portrait",
+  "pixelFormat": "mono",
+  "memoryLimitKb": 768,
+  "permissions": [],
+  "inkadeMinApi": 1
+}

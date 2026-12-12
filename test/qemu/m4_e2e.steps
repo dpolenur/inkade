@@ -1,0 +1,123 @@
+# Stage all six cartridges in /apps on a fresh x4pro image.
+ready
+touch:200,490
+wait-screen
+heap:launcher
+shot:pack
+touch:200,140
+wait-log:Flashcards ready
+wait-screen
+shot:cards
+touch:200,300
+wait-screen
+touch:340,300
+wait-log:Review graded
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+touch:200,210
+wait-log:Fold ready
+wait-screen
+shot:fold
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+touch:200,280
+wait-log:Mine Atlas ready
+wait-screen
+shot:mine
+touch:201,310
+wait-screen
+shot:survey
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+touch:200,350
+wait-log:Quick-Jot ready
+wait-screen
+shot:jot
+touch:120,300
+wait-screen
+shot:kbd
+touch:32,565
+wait-screen
+touch:410,718
+wait-quiet:1
+shot:draft
+touch:350,300
+wait-screen
+shot:consent
+# A tap below OK must leave the dialog open until OK is pressed.
+touch:330,750
+wait:1
+shot:outside
+touch:330,450
+wait-log:Markdown exported
+wait-quiet:1
+shot:saved
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+touch:200,420
+wait-log:Sudoku ready
+wait-screen
+shot:sudoku
+heap:sudoku_running
+touch:60,177
+wait-screen
+touch:44,616
+wait-screen
+touch:44,616
+wait-screen
+touch:230,616
+wait-log:Hint placed
+wait-screen
+shot:hint
+press:down
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+touch:200,530
+wait-log:Weather Desk ready
+wait-screen
+shot:weather
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+heap:after_pack
+repeat:30
+touch:200,420
+wait-log:Sudoku ready
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+end
+heap:warm_launcher
+repeat:50
+touch:200,420
+wait-log:Sudoku ready
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Entering activity: AppLauncher
+wait-screen
+end
+heap:after_50

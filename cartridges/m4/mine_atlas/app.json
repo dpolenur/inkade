@@ -1,0 +1,14 @@
+{
+  "id": "com.inkade.mine_atlas",
+  "name": "Mine Atlas",
+  "version": "1.0.0",
+  "author": "Inkade",
+  "category": "game",
+  "runtime": "lua",
+  "entry": "main.lua",
+  "orientation": "portrait",
+  "pixelFormat": "mono",
+  "memoryLimitKb": 768,
+  "permissions": [],
+  "inkadeMinApi": 1
+}

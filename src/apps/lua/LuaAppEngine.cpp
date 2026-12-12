@@ -5,6 +5,7 @@
 #include <AppPackage.h>
 #include <AppSandboxFs.h>
 #include <Arduino.h>
+#include <I18n.h>
 #include <InkadeArena.h>
 
 #include <algorithm>
@@ -641,6 +642,36 @@ int lFileClose(lua_State* L) {
   return 0;
 }
 
+int lStorageExportMarkdown(lua_State* L) {
+  EngineRef* ref = getRef(L);
+  size_t len = 0;
+  const char* text = luaL_checklstring(L, 1, &len);
+  if (!ref || !ref->ctx || !ref->api || !ref->ctx->sandboxFs || !ref->ctx->package ||
+      !ref->ctx->package->manifest().hasPermission(INK_PERM_STORAGE_WRITE)) {
+    lua_pushnil(L);
+    lua_pushliteral(L, "permission_denied");
+    return 2;
+  }
+  if (!AppSandboxFs::validMarkdown(std::string_view(text, len))) {
+    lua_pushnil(L);
+    lua_pushliteral(L, "invalid_note");
+    return 2;
+  }
+  if (!ref->api->uiConfirm(ref->ctx, tr(STR_APP_SAVE_NOTE), tr(STR_APP_SAVE_NOTE_BODY))) {
+    lua_pushnil(L);
+    lua_pushliteral(L, "cancelled");
+    return 2;
+  }
+  char path[32];
+  if (!ref->ctx->sandboxFs->exportMarkdown(std::string_view(text, len), millis(), path)) {
+    lua_pushnil(L);
+    lua_pushliteral(L, "write_failed");
+    return 2;
+  }
+  lua_pushstring(L, path);
+  return 1;
+}
+
 int lStorageOpenData(lua_State* L) {
   EngineRef* ref = getRef(L);
   const char* rel = luaL_checkstring(L, 1);
@@ -993,6 +1024,7 @@ void LuaAppEngine::registerInkNamespace() {
       {"kvDelete", lStorageKvDelete},
       {"readAsset", lStorageReadAsset},
       {"openData", lStorageOpenData},
+      {"exportMarkdown", lStorageExportMarkdown},
       {nullptr, nullptr},
   };
   luaL_newlib(L_, kStorageFuncs);

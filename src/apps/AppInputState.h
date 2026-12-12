@@ -34,6 +34,7 @@ class AppInputState {
 
   bool escapeChordTriggered() const { return escapeTriggered_; }
   void acknowledgeEscapeOverlay(const MappedInputManager& mappedInput);
+  void consumeEdges();
 
   bool isDown(InkButton btn) const;
   bool wasJustPressed(InkButton btn) const;

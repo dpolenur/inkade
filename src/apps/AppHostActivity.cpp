@@ -59,6 +59,8 @@ void AppHostActivity::onExit() {
   InkadeDevBridge::instance().clearActiveApp();
   renderer.setRenderMode(GfxRenderer::BW);
   renderer.setOrientation(savedOrientation_);
+  // Remove residual gray cells on the caller's next frame without a separate white flash.
+  if (display_.stats().grayCount > 0) renderer.promoteNextRefresh(HalDisplay::FULL_REFRESH);
   renderer.clearScreen(0xFF);
   Activity::onExit();
 }

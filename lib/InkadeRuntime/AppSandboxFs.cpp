@@ -4,6 +4,7 @@
 #include <Logging.h>
 
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <vector>
 
@@ -235,6 +236,28 @@ bool AppSandboxFs::kvDelete(std::string_view key) {
   if (it == kvMap_.end()) return true;
   kvMap_.erase(it);
   return saveKv();
+}
+
+bool AppSandboxFs::validMarkdown(std::string_view text) {
+  return !text.empty() && text.size() <= 4096 && text.find('\0') == std::string_view::npos;
+}
+
+bool AppSandboxFs::exportMarkdown(std::string_view text, uint32_t stamp, char (&path)[32]) {
+  if (!(permissions_ & INK_PERM_STORAGE_WRITE) || !validMarkdown(text)) {
+    return false;
+  }
+  if (!Storage.exists("/notes") && !Storage.mkdir("/notes")) return false;
+  for (unsigned attempt = 0; attempt < 32; ++attempt) {
+    snprintf(path, sizeof(path), "/notes/Inkade-%08lx.md", static_cast<unsigned long>(stamp + attempt));
+    if (Storage.exists(path)) continue;
+    HalFile file = Storage.open(path, O_WRONLY | O_CREAT | O_EXCL);
+    if (!file) return false;
+    const size_t written = file.write(text.data(), text.size());
+    if (file.close() && written == text.size()) return true;
+    Storage.remove(path);
+    return false;
+  }
+  return false;
 }
 
 int AppSandboxFs::openData(std::string_view relPath, std::string_view mode) {

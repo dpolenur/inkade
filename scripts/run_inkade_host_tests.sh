@@ -24,8 +24,15 @@ if [ ! -f "$OUT/lua_built.stamp" ] || [ "$ROOT/lib/lua54/luaconf.h" -nt "$OUT/lu
   touch "$OUT/lua_built.stamp"
 fi
 
+fixture=$(mktemp -d "$OUT/inkade.XXXXXX")
+trap 'rm -rf -- "$fixture"' EXIT
+mkdir -p "$fixture/i18n"
+python3 "$ROOT/scripts/gen_i18n.py" "$ROOT/lib/I18n/translations" "$fixture/i18n" --builtin-langs en --strip-unused --src-dirs "$ROOT/src/apps"
+cp "$ROOT/lib/I18n/I18n.h" "$ROOT/lib/I18n/I18n.cpp" "$fixture/i18n/"
+
 echo "=== Compiling C++ InkadeRuntime + LuaAppEngine + InkadeM2Test ==="
 common=(-std=c++20 -O2 -Wall -Wextra -DINKADE_HOST_TEST
+  -I"$fixture/i18n" "$fixture/i18n/I18n.cpp" "$fixture/i18n/I18nStrings.cpp"
   -I"$ROOT/test/inkade_m2/stubs"
   -I"$ROOT/test/markdown_fb2/stubs"
   -I"$ROOT/lib/InkadeRuntime"
@@ -83,14 +90,24 @@ echo "=== Building WAMR and running M3 guest tests ==="
 wamr_build="$OUT/wamr-$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
 cmake -S "$ROOT/lib/wamr" -B "$wamr_build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$wamr_build" --parallel
-fixture=$(mktemp -d "$OUT/m3.XXXXXX")
-trap 'rm -rf -- "$fixture"' EXIT
 bash "$ROOT/test/inkade_m3/build_guests.sh" "$fixture/apps"
-mkdir -p "$fixture/i18n"
-python3 "$ROOT/scripts/gen_i18n.py" "$ROOT/lib/I18n/translations" "$fixture/i18n" --builtin-langs en --strip-unused --src-dirs "$ROOT/src/apps/wasm"
-cp "$ROOT/lib/I18n/I18n.h" "$ROOT/lib/I18n/I18n.cpp" "$fixture/i18n/"
-g++ "${common[@]}" -I"$fixture/i18n" "$fixture/i18n/I18n.cpp" "$fixture/i18n/I18nStrings.cpp" -I"$ROOT/lib/wamr" -ffunction-sections -fdata-sections \
+g++ "${common[@]}" -I"$ROOT/lib/wamr" -ffunction-sections -fdata-sections \
   "$ROOT/src/apps/wasm/WasmAppRuntime.cpp" "$ROOT/src/apps/wasm/WasmImports.cpp" \
   "$ROOT/test/inkade_m3/WasmTest.cpp" "$OUT/miniz_impl.o" "$wamr_build/libwamr.a" \
   -Wl,--gc-sections -o "$OUT/inkade_m3_test"
 "$OUT/inkade_m3_test" "$fixture"
+
+echo "=== Running M4 Sudoku logic and packaged cartridge tests ==="
+# The native test inspects board state. Discard the unused Wasm-only drawing imports.
+clang -std=c17 -O2 -Wno-unknown-attributes -ffunction-sections -Wl,--gc-sections \
+  -I"$ROOT/sdk/c" "$ROOT/test/inkade_m4/SudokuTest.c" -o "$OUT/inkade_sudoku_test"
+"$OUT/inkade_sudoku_test"
+python3 "$ROOT/scripts/build_m4.py" "$fixture/m4/apps"
+for cartridge in "$fixture"/m4/apps/*.ikd; do
+  cmp "$cartridge" "$ROOT/cartridges/m4/apps/$(basename "$cartridge")"
+done
+g++ "${common[@]}" -I"$ROOT/lib/wamr" -ffunction-sections -fdata-sections \
+  "$ROOT/src/apps/wasm/WasmAppRuntime.cpp" "$ROOT/src/apps/wasm/WasmImports.cpp" \
+  "$ROOT/src/apps/lua/LuaAppEngine.cpp" "$ROOT/test/inkade_m4/CartridgeTest.cpp" \
+  "$OUT"/*.o "$wamr_build/libwamr.a" -Wl,--gc-sections -o "$OUT/inkade_m4_test"
+"$OUT/inkade_m4_test" "$fixture/m4"
