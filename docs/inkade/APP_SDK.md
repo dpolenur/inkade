@@ -11,7 +11,7 @@
 An Inkade app lives on the SD card either unpacked (ideal during development) or zipped with a `.ikd` extension:
 
 ```text
-/apps/minesweeper/          (or /apps/minesweeper.ikd)
+/apps/counter/          (or /apps/counter.ikd)
 ├── app.json                # Required manifest
 ├── icon.bmp                # Optional 64x64 1-bit or 4-bit icon (BMP or PNG)
 ├── main.lua                # Entry script (if runtime == "lua")
@@ -23,15 +23,14 @@ An Inkade app lives on the SD card either unpacked (ideal during development) or
 
 ```json
 {
-  "id": "com.example.minesweeper",
-  "name": "Minesweeper",
+  "id": "com.example.counter",
+  "name": "Counter",
   "version": "1.0.0",
   "author": "Inkade User",
-  "description": "Classic Minesweeper tuned for 480x800 E-Ink.",
+  "description": "Count presses of the Confirm button.",
   "category": "game",
   "runtime": "lua",
   "entry": "main.lua",
-  "icon": "icon.bmp",
   "orientation": "portrait",
   "pixelFormat": "mono",
   "memoryLimitKb": 2048,
@@ -43,7 +42,7 @@ An Inkade app lives on the SD card either unpacked (ideal during development) or
 | Field | Required | Values / Notes |
 | :--- | :--- | :--- |
 | `id` | Yes | Reverse-DNS or slug (`a-z0-9._-`), maps save data to `/.crosspoint/appdata/<id>/` |
-| `name`, `version`, `author` | Yes | Shown in `AppLauncherActivity` |
+| `name`, `version`, `author` | Metadata | Supply a display name, version and author for the launcher. |
 | `category` | No | `"game"` \| `"utility"` \| `"tool"` (default `"utility"`) |
 | `runtime` | Yes | `"lua"` (Lua 5.4) or `"wasm"` (WAMR `.wasm`) |
 | `entry` | Yes | Relative path to `.lua` or `.wasm` entry file |
@@ -56,11 +55,13 @@ An Inkade app lives on the SD card either unpacked (ideal during development) or
 
 ## 2. Button Mapping & Input Model (X4 Classic Parity)
 
-Inkade inherits **CrossPoint Reader's exact `MappedInputManager` button layout** and honors user remappings in CrossPoint Settings. Every app must be playable without a touchscreen.
+Inkade uses `MappedInputManager` and honors remappings in Settings → Controls. Every app must be playable without a touchscreen.
 
 ### 2.1 Logical Button Constants
 
-| Lua (`ink.input.*`) | C/WASM (`INK_BTN_*`) | CrossPoint `MappedInputManager::Button` | X4 Classic Physical Role (Default) |
+Use `up` and `down` in Lua callbacks for the side rocker. The page names below are available for polling. The host limits Lua button callbacks to the first six actions.
+
+| Lua (`ink.input.*`) | C/WASM (`INK_BTN_*`) | Inkade `MappedInputManager::Button` | X4 Classic Physical Role (Default) |
 | :--- | :--- | :--- | :--- |
 | `"up"` | `INK_BTN_UP` | `Button::Up` / `ScreenUp` | Directional Up |
 | `"down"` | `INK_BTN_DOWN` | `Button::Down` / `ScreenDown` | Directional Down |
@@ -68,115 +69,72 @@ Inkade inherits **CrossPoint Reader's exact `MappedInputManager` button layout**
 | `"right"` | `INK_BTN_RIGHT` | `Button::Right` / `ScreenRight` | Bottom Right / Nav Right |
 | `"confirm"` | `INK_BTN_CONFIRM` | `Button::Confirm` | Bottom Confirm Key |
 | `"back"` | `INK_BTN_BACK` | `Button::Back` | Bottom Back Key (**Hold 1.5s = System Escape Overlay**) |
-| `"page_prev"` | `INK_BTN_PAGE_PREV` | `Button::PageBack` | Side Rocker Up / Prev |
-| `"page_next"` | `INK_BTN_PAGE_NEXT` | `Button::PageForward` | Side Rocker Down / Next |
+| `"page_back"` | `INK_BTN_PAGE_PREV` | `Button::PageBack` | Side Rocker Up / Prev |
+| `"page_forward"` | `INK_BTN_PAGE_NEXT` | `Button::PageForward` | Side Rocker Down / Next |
 
 > **System Escape Overlay.** Holding Back for 1500 ms opens the firmware overlay. A guest sees the initial press. Handle short Back actions on release so the hold can reach the overlay. Releasing the held button leaves the overlay open. It offers Resume, Full Clean Refresh, Save Screenshot, Restart App and Quit.
 
 ---
 
-## 3. Tier 1: Lua 5.4 SDK (`ink.*`)
+## 3. Lua 5.4 SDK
 
-### 3.1 Lifecycle Callbacks
+Use the global `ink` table. The [Lua bindings](../../src/apps/lua/LuaAppEngine.cpp) define the callable API. The [starter sources](../../cartridges/m4/README.md) show complete examples.
 
-Define callbacks on the global `ink` table (or `ink.run({...})`):
+### Lifecycle
 
-* `ink.init()` — Called once after VM initialization. Load assets and state here.
-* `ink.update(dt_ms)` — Called on tick when active (or on input wake). Keep work bounded; return promptly.
-* `ink.draw(gfx)` — Called only when `ink.display.requestUpdate()` was triggered (or on initial frame/resume).
-* `ink.buttonDown(btn, isRepeat)` / `ink.buttonUp(btn)` — Button edge events.
-* `ink.touchDown(x, y)` / `ink.touchTap(x, y)` / `ink.touchUp(x, y)` / `ink.swipe(dir)` — Optional (touch devices only).
-* `ink.exit()` — Called before shutdown so the app can flush save data.
+The host calls `ink.init()` once, then `ink.update(dt_ms)` and `ink.draw(g)` on active frames when defined. Draw also runs at startup. Skip unchanged work with a dirty flag. Handle `ink.buttonDown(key, repeated)` and `ink.buttonUp(key)`. Optional touch hooks include `touchDown`, `touchTap`, `touchUp` and `swipe`. Use `ink.exit()` for normal shutdown and `ink.sys.exit()` to request it.
 
-### 3.2 Standard Modules (`ink.*`)
+### Minimal main.lua
 
-#### `ink.display`
-* `ink.display.width()`, `ink.display.height()` -> Current logical width/height (e.g., `480, 800` on X4 Classic Portrait).
-* `ink.display.setRefreshMode(mode)` -> `"fast_mono"` | `"partial_gray"` | `"full_clean"`.
-* `ink.display.setAutoCleanInterval(n)` -> Trigger an automatic `full_clean` every `n` fast refreshes (default `30`, `0` disables).
-* `ink.display.requestUpdate([mode])` -> Marks the frame dirty so `ink.draw(gfx)` runs and flushes dirty rectangles to the panel. Idle ticks without `requestUpdate()` draw zero power on the panel.
-* `ink.display.setVirtualSize(w, h)` -> Optional logical canvas scaling (e.g., `240x400` 2× integer-scaled on X4 Classic).
-
-#### `ink.gfx` (Passed to `ink.draw(gfx)`)
-* Colors: `gfx.WHITE` (`0x0F`), `gfx.LIGHT_GRAY` (`0x0A`), `gfx.DARK_GRAY` (`0x05`), `gfx.BLACK` (`0x00`), `gfx.CLEAR` (transparent).
-* Primitives: `gfx.clear(color)`, `gfx.pixel(x, y, c)`, `gfx.line(x1, y1, x2, y2, c)`, `gfx.rect(x, y, w, h, c, filled)`, `gfx.roundRect(...)`, `gfx.circle(cx, cy, r, c, filled)`.
-* Text: `gfx.setFont(fontIdOrPath, sizePx)`, `gfx.measureText(str)` -> `w, h`, `gfx.drawText(str, x, y, color, [align])`.
-* Sprites: `local img = ink.gfx.loadImage("assets/tiles.bmp")` (`1-bit`/`4-bit` BMP or PNG, Bayer-dithered automatically in `mono` mode), `gfx:drawImage(img, x, y, [sx, sy, sw, sh, flip])`.
-
-#### `ink.input`
-* `ink.input.isPressed(btn)` -> `boolean`
-* `ink.input.heldMs(btn)` -> `number`
-* `ink.input.rawFrontButtons()` -> 4-bit mask of physical front keys left-to-right.
-* `ink.input.getAccel()` -> `ax, ay, az` (if `capabilities.imu == true` and `"imu"` permission declared).
-
-#### `ink.ui` (Button-First Retained Widgets)
-* `ink.ui.toast(message, [ms])`
-* `ink.ui.confirm(title, body)` -> `boolean` (modal dialog navigable with Left/Right/Confirm/Back)
-* `ink.ui.menu(title, items)` -> selected `index` or `nil`
-* `ink.ui.promptText(title, [initialText], [maxLen])` -> `string` or `nil` (opens Inkade's 4-row D-pad/rocker virtual keyboard on button-only devices like X4 Classic!)
-* `ink.ui.pickFile(startDir, [extensions])` -> Requires `"storage_read"` permission; returns selected path.
-
-#### `ink.storage` (Sandboxed to `/.crosspoint/appdata/<id>/`)
-* `ink.storage.kvGet(key, [default])`, `ink.storage.kvSet(key, value)` (persisted JSON/NVS-style store)
-* `ink.storage.openAsset(relPath)` -> read-only handle inside app cartridge
-* `ink.storage.openData(relPath, mode)` -> read/write handle inside `appdata/<id>/`
-* `ink.storage.exportMarkdown(text)` (M4) asks the user to approve a new Markdown file in `/notes/`. Requires `storage_write`. Pass 1–4096 bytes without embedded NULs. Firmware chooses a fresh name and returns the absolute path on success, or `nil` with `permission_denied`, `invalid_note`, `cancelled` or `write_failed`. See [Quick-Jot](../../cartridges/m4/quick_jot/main.lua).
-
-#### `ink.net` (Requires `"permissions": ["network"]`)
-* `ink.net.isAvailable()` -> checks manifest permission & saved Wi-Fi credentials
-* `ink.net.connect()` -> `ok, err` (spins up Wi-Fi STA on demand; stays OFF otherwise)
-* `ink.net.httpGet(url, [headers])` -> `status, body, err` (HTTPS via CrossPoint's `SecureNet` / WolfSSL)
-* `ink.net.httpPost(url, body, [headers])` -> `status, respBody, err`
-* `ink.net.wsConnect(url)` -> lightweight WebSocket handle for turn-based multiplayer or remote dashboards
-
-#### `ink.sys`
-* `ink.sys.getCapabilities()` -> `{ device="x4c", width=480, height=800, touch=false, frontlight=false, imu=true, ble=true, batteryPct=87 }`
-* `ink.sys.millis()`, `ink.sys.sleep(ms)` (cooperative yield), `ink.sys.freeMemory()`
-* `ink.sys.print(...)` -> prints to USB Serial & Live Web Dev Console
-
-### 3.3 Minimal Lua Game Example (`main.lua`)
+Save this file beside the Lua manifest above. Use a unique app ID when adapting the example.
 
 ```lua
--- Minimal 2-tile Cursor Puzzle Demo for Xteink X4 Classic (480x800)
-local cx, cy = 2, 2
-local cell = 80
-local ox, oy = 40, 120
+local count, dirty = 0, true
 
-function ink.init()
-  ink.display.setRefreshMode("fast_mono")
-  ink.display.requestUpdate()
+function ink.buttonDown(key, repeated)
+  if key == "confirm" and not repeated then
+    count, dirty = count + 1, true
+    print("Count " .. count)
+  end
 end
 
-function ink.buttonDown(btn)
-  if btn == "left"  and cx > 0 then cx = cx - 1
-  elseif btn == "right" and cx < 4 then cx = cx + 1
-  elseif btn == "up"    and cy > 0 then cy = cy - 1
-  elseif btn == "down"  and cy < 6 then cy = cy + 1
-  elseif btn == "confirm" then
-    local name = ink.ui.promptText("High Score Name", "PLAYER", 10)
-    if name then ink.storage.kvSet("last_player", name) end
-  end
-  ink.display.requestUpdate("fast_mono")
+function ink.buttonUp(key)
+  if key == "back" then ink.sys.exit() end
 end
 
-function ink.draw(gfx)
-  gfx.clear(gfx.WHITE)
-  gfx.drawText("Inkade Grid Demo", 24, 28, gfx.BLACK)
-  for r = 0, 6 do
-    for c = 0, 4 do
-      local x, y = ox + c * cell, oy + r * cell
-      local active = (c == cx and r == cy)
-      gfx.rect(x + 2, y + 2, cell - 4, cell - 4, gfx.BLACK, active)
-    end
-  end
+function ink.draw(g)
+  if not dirty then return end
+  dirty = false
+  g.clear(15)
+  g.text(22, 48, "Count " .. count, "large", 0)
+  g.text(22, 130, "Confirm   Add one     Back   Exit", "ui", 0)
+  ink.display.flush("fast")
 end
 ```
 
----
+### Display, graphics and input
 
-## 4. Tier 2: WebAssembly SDK (`"inkade_v1"` / `inkade_app.h`)
+- `ink.display.size()` returns width and height. Use `orientation()`, `setOrientation(...)` and `setVirtualSize(w, h)` for layout.
+- `ink.display.flush(mode)` accepts `"fast"`, `"gray"` and `"full"`. A dirty frame without an explicit flush defaults to fast monochrome. Use `setAutoCleanInterval(n)` or `fullClean()` for cleanup.
+- The `g` argument is `ink.gfx`. Colors range from 0 (black) to 15 (white). Use `clear`, `pixel`, `getPixel`, `line`, `rect`, `roundRect`, `circle`, `triangle`, `text`, `measureText`, `loadImage` and `drawImage`. See [paper.lua](../../cartridges/m4/paper.lua) for wrapping and centering.
+- `ink.input` provides `isPressed(key)`, `heldMs(key)`, `rawFrontButtons()`, `hasTouch()` and `accel()`. Sensor access depends on hardware and the `imu` permission.
+- `ink.ui` provides `toast`, `confirm`, `menu`, `promptText` and `pickFile`. [Quick-Jot](../../cartridges/m4/quick_jot/main.lua) handles a cancelled keyboard and export separately.
 
-WASM apps execute inside WAMR (`wasm32`) with up to `4 MB` of PSRAM linear memory. Guests can either call host drawing primitives (`ink_gfx_*`) or render directly into a guest linear-memory byte buffer and push it with `ink_gfx_blit_fb()`.
+### Storage
+
+Use `ink.storage.readAsset(path)` to read a packaged file and `openData(path, mode)` for private files. Use `kvGet(key)`, `kvSet(key, value)` and `kvDelete(key)` for small persistent values in `/.crosspoint/appdata/<id>/`.
+
+`ink.storage.exportMarkdown(text)` (M4) asks the user to approve a new Markdown file in `/notes/`. Requires `storage_write`. Pass 1–4096 bytes without embedded NULs. Firmware chooses a fresh name and returns the absolute path on success, or `nil` with `permission_denied`, `invalid_note`, `cancelled` or `write_failed`. See [Quick-Jot](../../cartridges/m4/quick_jot/main.lua).
+
+### Networking and system services
+
+Declare `network` in the manifest. Check `ink.net.hasPermission()`, then use `connect()`, `isConnected()` and `disconnect()`. Both `httpGet(url, headers)` and `httpPost(url, body, contentType, headers)` return status and body on success or `nil` and an error on failure. Headers are optional. [Weather Desk](../../cartridges/m4/weather/main.lua) requests data only on user input and disconnects after the attempt.
+
+Use `ink.sys.millis()`, `sleep(ms)`, `batteryPercent()`, `deviceModel()`, `freeMemory()`, `log(...)` and `exit()` for system services. Lua `print()` also writes to the app log.
+
+## 4. WebAssembly SDK (`"inkade_v1"` / `inkade_app.h`)
+
+Wasm apps execute in WAMR. The module, execution stack and linear memory share a PSRAM arena of up to 4 MiB. Guests can either call host drawing primitives (`ink_gfx_*`) or render directly into a guest linear-memory byte buffer and push it with `ink_gfx_blit_fb()`.
 
 ### 4.1 Required & Optional Guest Exports
 
@@ -262,9 +220,10 @@ Confirm to reload or Back to return to the Apps launcher or the originating file
 
 ---
 
-## 5. Live Wireless Developer Workflow
+## 5. Live development
 
-1. Enable **File Transfer / App Dev Mode** on the Xteink X4 Classic (or connect via Wi-Fi).
-2. Edit `/apps/<my_app>/main.lua` or build `main.wasm` on your PC.
-3. Push over **WebDAV** (`http://crosspoint.local/apps/...`), `POST /upload?path=/apps/...&overwrite=true`, or the **Port 80 Web App Dev Console (`/apps`)**.
-4. Trigger **Hot Reload** (`POST /api/inkade/launch?id=<my_app>`) — Inkade tears down the PSRAM arena cleanly, reloads the script/WASM, and streams `ink.sys.print` / trap traces live over **Port 81 WebSocket**.
+Hold Confirm in **Apps & Games**, start the live development server, and open `/apps` at the displayed address. Update the folder or package on the card, then launch by ID or reload the active guest. The console polls the app log. See the [HTTP endpoints](../webserver-endpoints.md) and the [M4 cartridge builder](../../scripts/build_m4.py).
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md)

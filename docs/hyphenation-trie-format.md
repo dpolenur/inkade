@@ -1,6 +1,8 @@
-# Hypher Binary Tries
+# Inkade hyphenation trie format
 
-CrossPoint embeds the exact binary automata produced by
+The [Inkade reader](../USER_GUIDE.md) handles hyphenation during book layout. Cartridge text drawing uses a separate graphics API.
+
+Inkade embeds the exact binary automata produced by
 [Typst's `hypher`](https://github.com/typst/hypher). 
 
 ## File layout
@@ -51,3 +53,7 @@ To use it, run:
 ```sh
 ./scripts/update_hyphenation.sh
 ```
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/hyphenation-trie-format.md)

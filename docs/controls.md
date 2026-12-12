@@ -1,4 +1,6 @@
-# Controls
+# Inkade controls
+
+On X4 Classic, the front keys are **Back**, **Confirm**, **Left** and **Right**. The rocker moves the selection up and down. In **Apps & Games**, hold Confirm for actions. Inside an app, hold Back for 1.5 seconds for the system menu. See the [starter pack](../cartridges/m4/README.md) for individual controls.
 
 Open **Settings → Controls** to configure buttons and touch input. The available
 options depend on the device.
@@ -10,8 +12,7 @@ options depend on the device.
 - **Side buttons** contains the reader layout, orientation, and page-turn long press.
 - **Taps and gestures** contains **Touch controls while reading** and the page/menu gestures.
 
-On OnePage, the front buttons are Back, Left, Right, and Confirm from left to
-right. The remapping preview follows this order.
+
 
 **Page turn long press** is shared by Front buttons and Side buttons. Changing it
 in either group changes the same setting.
@@ -30,3 +31,7 @@ a reading page to the folder containing the current book. You can also assign
 Browse Files to Double Tap or Long Press. These assignments apply while reading;
 the default Tap action remains Home. Set Double Tap to Ignore if you want a
 single tap to act without waiting for a possible second tap.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md)

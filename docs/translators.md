@@ -1,4 +1,6 @@
-# Translators
+# Inkade translation credits
+
+Inkade inherits reader translations and contributor credits from CrossPoint. Add firmware strings in [the translation sources](../lib/I18n/translations/). The starter cartridges supply their own English text.
 
 Below is a list of translator credits for languages with known contributors.
 Official UI language support is determined by the YAML files in
@@ -71,3 +73,7 @@ If you'd like to add your name to this list, please open a PR adding yourself an
 
 ## Lithuanian
 - [aurimasrim](https://github.com/aurimasrim)
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/translators.md)

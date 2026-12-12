@@ -1,15 +1,16 @@
 # Inkade — Product & System Requirements Specification (SRS)
 
 **Project:** Inkade (*Ink + Arcade*)  
-**Upstream Baseline:** `crosspoint-reader/crosspoint-reader` (`v2.1.0`)  
+[Upstream reader scope](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/SCOPE.md)
+
 **Primary Reference Target:** Xteink X4 Classic (`env:x4c`)  
-**Status:** Draft v0.1 (Design & Requirements)
+These requirements describe design targets. For delivered behavior use the [SDK](APP_SDK.md) and [measured roadmap](ROADMAP.md). The 3.8 MB release target below is aspirational. The M4 development images are about 5.73–5.75 MB.
 
 ---
 
 ## 1. Executive Summary & Design Philosophy
 
-**Inkade** is an ESP32-S3 fork of **CrossPoint Reader** that elevates **interactive apps and games** to first-class citizens alongside e-book reading, without sacrificing battery life, typography quality, or compatibility with the CrossPoint Reader ecosystem.
+**Inkade** is an ESP32-S3 fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/README.md) that elevates **interactive apps and games** to first-class citizens alongside e-book reading, without sacrificing battery life, typography quality, or compatibility with the CrossPoint Reader ecosystem.
 
 Core principles:
 1. **ESP32-S3 + PSRAM Baseline:** Drop `ESP32-C*` (`ESP32-C3`, `ESP32-C61`) targets to establish a guaranteed **8 MB PSRAM / dual-core 240 MHz Xtensa LX7 / 16 MB Flash** hardware floor across all supported devices.
@@ -86,7 +87,7 @@ Core principles:
   * Access to user libraries (`/books/`, `/notes/`, or arbitrary SD paths) shall require `"permissions": ["storage_read"]` or `"storage_write"` in `app.json` and be gated by a user prompt or system file picker.
 * **REQ-APP-09 (Opt-In Networking Policy):**
   * Wi-Fi shall remain **OFF** when launching any app or game to preserve battery life.
-  * Only apps declaring `"permissions": ["network"]` in `app.json` may invoke `ink.net.connect()` (which joins saved Wi-Fi credentials via CrossPoint's `WifiCredentialStore` or prompts selection) and make HTTP/HTTPS (`SecureNet` / WolfSSL) or WebSocket requests.
+  * Only apps declaring `"permissions": ["network"]` in `app.json` may invoke `ink.net.connect()` (which joins saved Wi-Fi credentials via `WifiCredentialStore` or prompts selection) and make HTTP/HTTPS (`SecureNet` / WolfSSL) or WebSocket requests.
   * When the app exits or the device enters deep sleep, firmware shall automatically tear down the app-initiated Wi-Fi session if no background system transfer is active.
 
 ---
@@ -106,11 +107,11 @@ Core principles:
 
 * **REQ-COMPAT-01 (Network Protocol Parity):** Inkade shall preserve all existing `CrossPointWebServer` endpoints and ports during File Transfer / Server mode:
   * **Port 80 HTTP & WebDAV:** `/`, `/files`, `/settings`, `/fonts`, `/plugins`, `/api/files`, `/upload`, `/download`, WebDAV (`WebDAVHandler`).
-  * **Port 80 `GET /api/status`:** Preserve all existing JSON keys (`version`, `firmwareFamily`, `pluginApi`, `pluginCapabilities`, `ip`, `mode`, `rssi`, `freeHeap`, `uptime`, `embeddedFonts`, `device`) and add Inkade fields **strictly additively** (e.g., `"inkadeApi": 1`, `"runtimes": ["lua54", "wamr"]`).
+  * **Port 80 `GET /api/status`:** Preserve all existing JSON keys (`version`, `firmwareFamily`, `pluginApi`, `pluginCapabilities`, `ip`, `mode`, `rssi`, `freeHeap`, `uptime`, `embeddedFonts`, `device`) and add Inkade fields **strictly additively** (e.g., `"inkadeApi": 1`, `"inkadeRuntimes": ["lua54", "wasm"]`).
   * **Port 81 WebSocket Upload Server:** Maintain binary/text frame upload protocol so **Calibre Wireless (`calibre-plugins`)** and **CrossPoint Mobile Sync** operate unmodified.
   * **Port 8134 UDP Discovery:** Maintain discovery probe/response compatibility.
 * **REQ-COMPAT-02 (Sync, Plugins, Fonts, Dictionaries):** Maintain full compatibility with `KOReaderSync` / `crosspoint-sync`, `/.crosspoint/plugins/` (`manifest.json`, `plugin.js`, `device.json`, `PluginEvents`), `.cpfont`/`.ttf`/`.otf` fonts, and StarDict dictionaries.
-* **REQ-DX-01 (Live App Dev Mode):** Add an on-device **App Dev Server** mode (accessible from Settings or Launcher) plus additive HTTP endpoints (`/api/inkade/apps`, `/api/inkade/run`, `/api/inkade/reload`, `/api/inkade/stop`) and a WebSocket log stream channel on Port 81 so developers can push `.lua` or `.wasm` builds from a browser/CLI, hot-reload running apps on X4 Classic in < 1 second, and view `print()` / trap logs remotely.
+* **REQ-DX-01 (Live App Dev Mode):** Add an on-device **App Dev Server** mode (accessible from Settings or Launcher) plus additive HTTP endpoints (`/api/inkade/apps`, `/api/inkade/launch`, `/api/inkade/reload`, `/api/inkade/stop`) and a WebSocket log stream channel on Port 81 so developers can push `.lua` or `.wasm` builds from a browser/CLI, hot-reload running apps on X4 Classic in < 1 second, and view `print()` / trap logs remotely.
 
 ---
 
@@ -119,15 +120,15 @@ Core principles:
 ### 7.1 FictionBook 2 (`.fb2` and `.fb2.zip`)
 * **REQ-FMT-01 (Discovery & Upload):** Recognize `.fb2` and `.fb2.zip` (case-insensitive) in `FsHelpers`, `LibraryIndex`, `FileBrowserActivity`, `CrossPointWebServer` upload allowlists, and `WebDAVHandler`.
 * **REQ-FMT-02 (Streaming Parse & Encoding Support):**
-  * Stream-unzip `.fb2.zip` using CrossPoint's existing `ZipFile` / `miniz` without requiring full uncompressed document buffering in internal RAM (utilize PSRAM buffers up to e.g. 2 MB or streaming chunked extraction to SD cache).
+  * Stream-unzip `.fb2.zip` using the existing `ZipFile` / `miniz` without requiring full uncompressed document buffering in internal RAM (utilize PSRAM buffers up to e.g. 2 MB or streaming chunked extraction to SD cache).
   * Detect XML `encoding="..."` declaration and transcode `Windows-1251` (Cyrillic), `KOI8-R`, `ISO-8859-1`/`ISO-8859-2`/`ISO-8859-5`, and `UTF-16` (`LE`/`BE`) cleanly to normalized UTF-8 before XML parsing/caching.
 * **REQ-FMT-03 (Metadata, Cover & Structure):**
   * Extract `<description><title-info>`: book title, authors (`first-name` + `middle-name` + `last-name`), language, sequence/series name & number, annotation, and `<coverpage><image>`.
-  * Decode Base64 `<binary id="..." content-type="...">` cover and inline images (`image/jpeg`, `image/png`) to `/.crosspoint/fb2_<hash>/images/` via CrossPoint's existing `JpegToFramebufferConverter` / `PngToFramebufferConverter`.
+  * Decode Base64 `<binary id="..." content-type="...">` cover and inline images (`image/jpeg`, `image/png`) to `/.crosspoint/fb2_<hash>/images/` via the existing `JpegToFramebufferConverter` / `PngToFramebufferConverter`.
   * Build multi-level TOC (`book.bin`) from nested `<section><title>` tags inside the primary `<body>`.
 * **REQ-FMT-04 (Semantic Typography & Footnotes):**
   * Map `<p>`, `<subtitle>`, `<epigraph>`, `<cite>`, `<poem>`/`<stanza>`/`<v>`, `<code>`, `<empty-line/>`, `<emphasis>`, `<strong>`, `<strikethrough>`, `<sup>`/`<sub>`, and `<table>` into CrossPoint's `Section` / `Page` / `TextBlock` / `ImageBlock` pipeline.
-  * Index `<body name="notes">` (and `<body name="footnotes">`) so `<a type="note" l:href="#...">` links open CrossPoint's interactive footnote popup / back-stack (`EpubReaderFootnoteSelectActivity` / link stack) identically to EPUB footnotes.
+  * Index `<body name="notes">` (and `<body name="footnotes">`) so `<a type="note" l:href="#...">` links open the reader's interactive footnote popup / back-stack (`EpubReaderFootnoteSelectActivity` / link stack) identically to EPUB footnotes.
 
 ### 7.2 Markdown (`.md` and `.markdown`)
 * **REQ-FMT-05 (True Rich Markdown Rendering):** Replace upstream's plain-text `TxtToHtml` escaping for `.md` files with a dedicated CommonMark + GitHub Flavored Markdown (GFM) parser (`MD4C`) producing structured blocks.
@@ -138,7 +139,7 @@ Core principles:
   * Automatically split large `.md` documents at H1/H2 heading boundaries into indexed virtual spine sections (`book.bin`) and populate the Reader Table of Contents from headings `H1–H3`, keeping pagination memory bounded even on multi-megabyte Markdown files.
 
 ### 7.3 Unified Reader Parity
-* **REQ-FMT-08 (Reader Feature Parity):** Both `.fb2`/`.fb2.zip` and `.md` shall use CrossPoint's shared `ReaderActivity` / paginated `Section` engine, inheriting custom `.ttf`/`.otf`/`.cpfont` fonts, hyphenation (`lib/Epub/Epub/hyphenation`), bookmarks, text clippings/highlights, offline StarDict dictionary lookup, and **KOSync / `crosspoint-sync` reading progress**.
+* **REQ-FMT-08 (Reader Feature Parity):** Both `.fb2`/`.fb2.zip` and `.md` shall use Inkade's shared `ReaderActivity` / paginated `Section` engine, inheriting custom `.ttf`/`.otf`/`.cpfont` fonts, hyphenation (`lib/Epub/Epub/hyphenation`), bookmarks, text clippings/highlights, offline StarDict dictionary lookup, and **KOSync / `crosspoint-sync` reading progress**.
 
 ---
 

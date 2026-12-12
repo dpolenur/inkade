@@ -1,19 +1,16 @@
-# CrossPoint vs XTOS
+# Choosing Inkade firmware
 
-Below is like for like comparison of CrossPoint (version 0.5.1) and XTOS (version 3.1.1). CrossPoint is on the left, 
-XTOS is on the right. CrossPoint does not currently support all features of XTOS, so this comparison is just of key 
-features which both firmwares support.
+Inkade adds SD-installed apps to the reader. Use the [board list](../README.md#hardware) to match the image to your hardware. X4 Classic and X4 Pro use separate builds.
 
-## EPUB reading
+| Task | Inkade |
+| --- | --- |
+| Read Markdown or FictionBook2 | Open the document directly in Browse Files. |
+| Install a game or utility | Copy a Lua or WebAssembly cartridge into `/apps/`. |
+| Add a web or catalog integration | Use the [SD plugin system](sd-plugins.md). |
+| Transfer books from an existing setup | Keep the [compatible web, WebDAV and Calibre workflows](webserver.md). |
 
-![](./images/comparison/reading-1.jpg)
+The original CrossPoint versus XTOS screenshots compare older firmware releases. See the linked comparison for historical context.
 
-![](./images/comparison/reading-2.jpg)
+---
 
-![](./images/comparison/reading-3.jpg)
-
-## Menus
-
-![](./images/comparison/menu.jpg)
-
-![](./images/comparison/chapter-menu.jpg)
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/comparison.md)

@@ -1,4 +1,6 @@
-# Focus Reading
+# Focus reading in Inkade
+
+This reader setting affects book text. A [cartridge](inkade/APP_SDK.md) draws its own screen using the app graphics API.
 
 Focus Reading is a reading aid that bolds the first portion of each word, guiding your eyes to natural fixation points and helping you read faster with less effort. Some readers — particularly those with ADHD — find it helps them stay engaged with the text and reduces mind-wandering. It is inspired by the Bionic Reading technique.
 
@@ -31,3 +33,7 @@ Toggling the setting invalidates affected EPUB section caches for the current la
 
 - Focus Reading only applies to regular body text. Already-bold text (headings, emphasis) is left unchanged.
 - The setting is per-device, not per-book — it applies to all books while enabled.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/focus-reading.md)

@@ -1,12 +1,20 @@
-# Troubleshooting
+# Inkade troubleshooting
 
-This document shows common issues and possible solutions while using the device features.
+### An app does not appear
 
-- [Troubleshooting](#troubleshooting)
-    - [Cannot See the Device on the Network](#cannot-see-the-device-on-the-network)
-    - [Connection Drops or Times Out](#connection-drops-or-times-out)
-    - [Upload Fails](#upload-fails)
-    - [Saved Password Not Working](#saved-password-not-working)
+Open **Apps & Games**, hold Confirm and choose **Refresh List**. Check that a folder has `app.json` directly inside it, or that a ZIP has the extension `.ikd` and its manifest at the root. Compare the layout with the [starter pack](../cartridges/m4/README.md).
+
+### An app freezes or reports a fault
+
+Hold Back for 1.5 seconds. Try Resume App or Quit to Launcher. On a fault screen, record the error before exiting. For repeated startup failures, see [recovery](fix-bricked-xteink.md).
+
+### Quick-Jot saved a draft but I cannot find the note
+
+After accepting the keyboard, press Right and approve export. Look in **Browse Files → notes**. If the draft stays on screen, confirm the card is writable and the device runs M4 firmware.
+
+### Weather Desk cannot connect
+
+Save Wi-Fi credentials first. If the developer server owns a hotspot, stop it before trying a station connection. Select a city and press Confirm to retry.
 
 ### Cannot See the Device on the Network
 
@@ -16,7 +24,7 @@ This document shows common issues and possible solutions while using the device 
 
 1. Verify both devices are on the correct network
    - Check your computer/phone Wi-Fi settings
-   - In **Join Network** mode, your computer/phone and CrossPoint Reader must be on the same Wi-Fi network
+   - In **Join Network** mode, your computer/phone and Inkade must be on the same Wi-Fi network
    - In **Create Hotspot** mode, your computer/phone must be connected to the `CrossPoint-Reader` hotspot
 2. Double-check the IP address
    - Make sure you typed it correctly
@@ -58,3 +66,7 @@ This document shows common issues and possible solutions while using the device 
 2. Select **Yes** to remove the saved password
 3. Reconnect and enter the password again
 4. Choose to save the new password
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/troubleshooting.md)

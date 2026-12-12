@@ -1,11 +1,9 @@
-# SD Card Fonts
+# SD card fonts for Inkade
 
-CrossPoint supports loading additional fonts from the SD card, including fonts
+Inkade supports loading additional fonts from the SD card, including fonts
 with extended Unicode coverage (CJK, Cyrillic, Greek, etc.).
 
-If CrossPoint enables external RAM on your device, you can load `.ttf`, `.otf`,
-and `.ttc` files directly. Otherwise, convert them to `.cpfont` files first.
-All devices can use `.cpfont` files.
+Inkade targets have PSRAM. Use `.ttf`, `.otf` or `.ttc` files directly, or install a preconverted `.cpfont` family.
 
 The font releases include a `LICENSE` file with the original font notices.
 If you distribute font copies, keep the applicable notices with those copies.
@@ -19,7 +17,7 @@ OTF files through File Transfer.
 
 ### Option 1: Download from device (recommended)
 
-1. Connect your CrossPoint reader to Wi-Fi
+1. Connect your Inkade reader to Wi-Fi
 2. Go to **Settings > Reader > Manage Fonts**
 3. Browse available font families and tap to download
 4. Downloaded fonts appear immediately in **Settings > Reader > Font Family**
@@ -60,11 +58,11 @@ OTF files through File Transfer.
                ├── Merriweather_12.cpfont
                └── ...
 
-3. Insert the SD card and power on your CrossPoint reader
+3. Insert the SD card and power on your Inkade reader
 
 ### Direct TTF/OTF/TTC fonts
 
-If CrossPoint enables external RAM on your device, copy a `.ttf`, `.otf`, or
+Copy a `.ttf`, `.otf`, or
 `.ttc` file directly into `/fonts/` or `/.fonts/`. The filename without its
 extension becomes the family name. For example, `/fonts/Bookerly.ttf` appears as
 `Bookerly` in **Settings > Reader > Font Family**.
@@ -109,13 +107,13 @@ The built-in UI fonts lack characters from scripts such as Chinese, Japanese,
 and Korean. The reader can show replacement boxes in titles and file names
 even when the book text itself renders correctly.
 
-When **UI Font** is set to **Default**, CrossPoint can reuse the font you
+When **UI Font** is set to **Default**, Inkade can reuse the font you
 selected for reading. If a title contains a character the built-in font
-cannot draw, CrossPoint can use your SD card font for the whole title.
+cannot draw, Inkade can use your SD card font for the whole title.
 
 The fallback is **size-matched**. The built-in UI fonts render at 8 pt
 (small/author lines), 10 pt (list rows) and 12 pt (book-cover titles, headers),
-so CrossPoint loads your SD family at those sizes too and maps each UI font to
+so Inkade loads your SD family at those sizes too and maps each UI font to
 its same-size SD font. Non-Latin book names therefore appear at the same size
 as the Latin text around them. A `.cpfont` family must contain files at sizes
 **8, 10 and 12** for this UI fallback (in addition to the reader sizes 12–18) —
@@ -125,7 +123,7 @@ size keeps showing boxes for that script at that size. Direct TTF/OTF/TTC
 families use the same file at all three UI sizes.
 
 These UI sizes only take effect if the reader-size font also matches one of
-CrossPoint's built-in fallback-detection codepoints — see `kFallbackProbes` in
+Inkade's built-in fallback-detection codepoints — see `kFallbackProbes` in
 `src/SdCardFontSystem.cpp` for the current list, plus one probe per Indic
 script (`indic::SCRIPTS`). A script outside those gets no UI fallback even with
 the correct `.cpfont` sizes present.
@@ -169,7 +167,7 @@ With **UI Font** set to **Default**:
 Indic scripts need shaping: vowel signs move around their consonants,
 consonant clusters join into conjuncts (क्ष, ক্ষ, ஸ்ரீ), ra + virama becomes
 a reph above the next letter, and marks sit where the font places them.
-CrossPoint shapes these scripts with its own OpenType shaper (`lib/OtShaper`),
+Inkade shapes these scripts with its own OpenType shaper (`lib/OtShaper`),
 which follows HarfBuzz's Indic and Universal Shaping Engine rules and is tested
 to produce identical glyphs, using the font's own OpenType tables, on every
 device:
@@ -218,15 +216,7 @@ With **UI Font** set to **Default**, book titles and other interface text in
 these scripts can use the selected reader family as a size-matched fallback.
 That is why these families include 8 and 10 pt files.
 
-On the X3 and X4, the first time an Indic font is used its shaping tables
-(5-80 KB per style, depending on the script) are copied once into a reserved
-area of the device's internal flash and read from there, keeping the reader's
-RAM free. The converter warns when a font's tables exceed the 128 KB that
-area holds per font; such a font may not be shaped on those devices. That area
-is the "spiffs" flash partition: on a device whose partition is missing or
-smaller than 384 KB, only fonts whose tables are 16 KB or less (Tamil,
-Gurmukhi, Malayalam, Sinhala Sans) are shaped. Opening
-a chapter for the first time takes longer than a Latin one, because every
+Opening a chapter for the first time takes longer than a Latin one, because every
 word is shaped while the chapter is laid out. Page turns do no shaping: the
 shaped words are stored with the chapter's cached layout. If the device runs
 short of memory while a chapter is laid out, some of its words may stay
@@ -315,3 +305,7 @@ To list all presets with codepoint counts:
 `--fallback-regular`, `--fallback-bold`, `--fallback-italic`, `--fallback-bolditalic` — a second font that fills the code points the style's font lacks. In `sd-fonts.yaml`, set this per family with `fallback:`. The device loads at most 4096 intervals per style, and each gap of missing code points between two supported code points adds one interval. A CJK font that covers only part of the kanji block can exceed that limit; a fuller fallback such as Noto Sans/Serif CJK closes the gaps. The converted font includes the fallback's glyphs, so for a catalog font the fallback's license notice must also be in `licenses/fonts.txt`.
 
 Install custom fonts via the web interface or manual SD card copy.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/sd-card-fonts.md)

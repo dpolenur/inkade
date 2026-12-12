@@ -1,14 +1,15 @@
 # Inkade — Phased Implementation Roadmap
 
 **Project:** Inkade (*Ink + Arcade*)  
-**Target Branch:** `inkade` (forked from `crosspoint-reader/crosspoint-reader`)  
-**Primary Hardware Verification Target:** Xteink X4 Classic (`pio run -e x4c`)
+**Target Branch:** `inkade` (forked from [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/ROADMAP.md))
+
+**Primary Hardware Verification Target:** Xteink X4 Classic (`bash scripts/wsl_build.sh x4c`)
 
 ---
 
 ## Milestone 0 (M0): S3-Only Baseline & Rebrand — **Completed (2026-12-09)**
 
-**Goal:** Cleanly prune `ESP32-C*` targets, establish `x4c` as the default PlatformIO build, and verify regression-free CrossPoint Reader operation on Xteink X4 Classic.
+**Goal:** Cleanly prune `ESP32-C*` targets, establish `x4c` as the default PlatformIO build, and verify reader compatibility on Xteink X4 Classic.
 
 * **Completed Changes:**
   * `platformio.ini` — Removed `[firmware_tuned_c3]`, `default`, `gh_release`, `gh_release_rc`, `slim`, `onepage*`; set `default_envs = x4c`; set `[base]` MCU to `esp32s3` with `-DBOARD_HAS_PSRAM` and `-DINKADE_FIRMWARE=1`; rebranded `USB_MANUFACTURER` (`Inkade`) and `USB_PRODUCT` (`Inkade_*`).

@@ -1,4 +1,15 @@
-# File Formats
+# Inkade SD card and cache formats
+
+Inkade uses `/.crosspoint/` for compatibility. Back it up before troubleshooting. This directory includes app data as well as generated book caches.
+
+| Path | Contents |
+| --- | --- |
+| `/apps/<folder>/app.json` | Unpacked [cartridge manifest](inkade/APP_SDK.md) |
+| `/apps/<name>.ikd` | ZIP with the manifest at its root |
+| `/.crosspoint/appdata/<id>/kv.json` | Private key-value state such as flashcard grades and a Quick-Jot draft |
+| `/notes/Inkade-xxxxxxxx.md` | A user-approved Markdown export, readable independently of the cartridge |
+
+The [reader architecture](inkade/ARCHITECTURE.md) covers Markdown and FictionBook2. The remaining binary formats describe the inherited reader caches.
 
 These formats describe the SD-card cache files under `/.crosspoint/epub_<hash>/`.
 All POD fields are written in the ESP32 little-endian representation used by
@@ -919,3 +930,7 @@ Book moves rename the store and its `.deleted` journal (plus recovery sidecars)
 together. The stored source path is informational and is refreshed on the next
 save; the current file path selects the store. Local book deletion cleans up all
 of these sidecars but preserves the independent `My Clippings.txt` export.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/file-formats.md)

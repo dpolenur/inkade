@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report an issue or unexpected behavior
+description: Report an Inkade reader, app or emulator issue
 title: "Short, descriptive title of the issue"
 labels: ["bug", "triage"]
 body:
@@ -12,14 +12,17 @@ body:
     id: device
     attributes:
       label: Device
-      description: Which device does this happen on? Pick "Other" for boards CrossPoint does not release firmware for — those are maintained in their own port repositories.
+      description: Which Inkade board profile or emulator shows the problem?
       options:
-        - Xteink X3
-        - Xteink X4
         - Xteink X4 Classic
         - Xteink X4 Pro
-        - Seeed Sticky
+        - Seeed reTerminal Sticky
+        - Metalio E-Ink 4
         - M5Stack Paper Mono
+        - EEGO Reader A4
+        - Onyx Picco / BOOX Tiles
+        - Classic simulator
+        - eink-qemu
         - Other / not listed
     validations:
       required: true
@@ -28,7 +31,7 @@ body:
     id: version
     attributes:
       label: Affected Version
-      description: What version of the project/library are you using? (e.g., v1.2.3, master branch commit SHA)
+      description: What version of the project/library are you using? (e.g., v1.2.3, inkade branch commit SHA)
       placeholder: Ex. v1.2.3
     validations:
       required: true

@@ -1,38 +1,20 @@
 name: Feature Request
-description: Propose a new feature, enhancement, or change to CrossPoint
+description: Propose a new feature, enhancement, or change to Inkade
 title: "Short, descriptive title of the request"
 labels: ["enhancement", "needs-scope-review"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to propose a change to CrossPoint!
-
-        **Before you continue, please read [SCOPE.md](https://github.com/crosspoint-reader/crosspoint-reader/blob/master/SCOPE.md) and [ROADMAP.md](https://github.com/crosspoint-reader/crosspoint-reader/blob/master/ROADMAP.md).**
-
-        CrossPoint is intentionally narrow. Most rejected proposals are rejected for scope reasons that are already
-        documented. The checklist below exists to save both of us time.
-
-        If you are not sure whether your idea fits, open a [Discussion](../../discussions) first instead of filing
-        this issue.
+        Review the [Inkade scope](https://github.com/dpolenur/inkade/blob/inkade/SCOPE.md) and [roadmap](https://github.com/dpolenur/inkade/blob/inkade/docs/inkade/ROADMAP.md).
+        For a shared reader feature, link the relevant [upstream documentation](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/README.md).
 
   - type: checkboxes
     id: scope-check
     attributes:
-      label: Scope Self-Check (required)
-      description: Please confirm each of the following. If any are unchecked, your issue will likely be closed.
+      label: Inkade scope
       options:
-        - label: I have read SCOPE.md and ROADMAP.md.
-          required: true
-        - label: This is **not** a new theme or theming change (themes are temporarily closed pending the move to SD-loaded themes).
-          required: true
-        - label: This is **not** a new external network connector (sync engine, cloud storage, remote file access, or any new "talk to a server" feature). Improvements to the existing OPDS support are in scope and do not count as a new connector.
-          required: true
-        - label: This is **not** an interactive app (game, calculator, notepad), writing/authoring tool, RSS/news/browser feature, media playback feature, or PDF rendering.
-          required: true
-        - label: The stock firmware does **not** already handle this well.
-          required: true
-        - label: No other popular CrossPoint fork already handles this well (or, if one does, I explain below why CrossPoint still needs it).
+        - label: I have read the Inkade scope and roadmap.
           required: true
 
   - type: textarea
@@ -47,8 +29,8 @@ body:
   - type: textarea
     id: stock-gap
     attributes:
-      label: Why the stock firmware (and other forks) do not already solve this
-      description: Explain which existing solutions you checked and why they fall short. This is the core scope filter.
+      label: Existing Inkade features or cartridges you considered
+      description: Explain whether this belongs in the reader, app host or a cartridge.
     validations:
       required: true
 
@@ -65,7 +47,7 @@ body:
     attributes:
       label: Memory / flash / complexity cost
       description: |
-        CrossPoint runs on 380KB of RAM. Roughly how much DRAM, flash, or code complexity does this add?
+        How would this affect internal RAM, PSRAM, flash and e-ink refreshes?
         "Don't know" is a valid answer, but please attempt an estimate.
       placeholder: e.g., "Adds ~2KB flash for the new font tables, no DRAM impact at runtime."
     validations:

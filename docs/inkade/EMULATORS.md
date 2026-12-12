@@ -6,7 +6,7 @@ Inkade provides **two complementary emulators** so you can iterate rapidly on UI
 
 ## Which Emulator Should I Use?
 
-| Feature | **`crosspoint-simulator` (`simulator_x4_classic`)** | **`serialx/eink-qemu` (`x4pro` / `picco`)** |
+| Feature | **Inkade Classic simulator (`simulator_x4_classic`)** | **`serialx/eink-qemu` (`x4pro` / `picco`)** |
 | :--- | :--- | :--- |
 | **Execution** | Compiles firmware source natively for Linux `x86_64` in an SDL2 window (WSLg) | Emulates **ESP32-S3 dual-core Xtensa + 8 MB PSRAM** running unmodified `firmware.bin` |
 | **X4 Classic Support** | **Exact `480×800` buttons-only X4 Classic profile** (`4` front + `2` side buttons, no touch/light) | Emulates `x4pro` (touch + side Up/Down + Power) and `picco` hardware (`x4c` GPIO keys not modeled yet) |
@@ -21,7 +21,7 @@ Inkade provides **two complementary emulators** so you can iterate rapidly on UI
 
 ---
 
-## 1. Desktop SDL2 Simulator (`crosspoint-simulator`)
+## 1. Inkade desktop SDL2 simulator
 
 ### One-Time WSL Dependency Install
 Run once inside Ubuntu WSL:
@@ -30,7 +30,7 @@ sudo apt-get update && sudo apt-get install -y libsdl2-dev libssl-dev
 ```
 
 ### Build & Launch (Defaults to `simulator_x4_classic`)
-From Windows PowerShell or WSL:
+From Windows PowerShell, adjust the example checkout path as needed. In WSL use `bash scripts/wsl_build.sh` from the checkout instead of the `wsl bash` prefix and absolute path.
 ```powershell
 # Launch X4 Classic simulator (WSLg window opens automatically)
 wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh sim
@@ -40,7 +40,7 @@ wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh sim simulator_x4_pro
 wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh sim simulator_sticky
 wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh sim simulator_picco
 ```
-Drop books into `c:\Dev\eink\inkade\fs_\books\` (and later apps into `c:\Dev\eink\inkade\fs_\apps\`) — they appear immediately on the simulated SD card.
+Drop books into `c:\Dev\eink\inkade\fs_\books\` (and apps into `c:\Dev\eink\inkade\fs_\apps\`) — they appear immediately on the simulated SD card.
 
 ### Simulator Keyboard Controls
 | Key | Device Action |
@@ -76,3 +76,11 @@ python scripts/inkade_qemu.py gui --env x4pro --turbo
 wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh qemu-smoke x4pro
 ```
 Artifacts are written to `.pio/qemu/smoke/` (`shots/boot.png`, console log, and heap stats).
+
+## Cartridge regression checks
+
+Use the [M4 test commands](../../cartridges/m4/README.md) for the six installable cartridges. The [milestone record](ROADMAP.md) includes the M3 Wasm probe and heap comparisons. Simulator HTTP fixtures exercise response handling. Verify live Wi-Fi and panel behavior on the physical device.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/testing-debugging.md)

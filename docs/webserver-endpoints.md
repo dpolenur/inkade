@@ -1,7 +1,24 @@
-# Webserver Endpoints
+# Inkade web server endpoints
+
+## Inkade cartridge management
+
+The live development console uses these routes in [the firmware server](../src/network/CrossPointWebServer.cpp). Start it from [Apps & Games](webserver.md).
+
+| Request | Purpose |
+| --- | --- |
+| `GET /apps` | Open the development console |
+| `GET /api/inkade/apps` | List installed apps |
+| `GET /api/inkade/logs?since=0` | Read recent logs, then poll with the last sequence number |
+| `POST /api/inkade/launch` | Launch the installed app named by the `id` form field |
+| `POST /api/inkade/reload` | Reload the active app |
+| `POST /api/inkade/stop` | Stop the active app |
+
+The device retains `crosspoint.local` and the `crosspoint` plugin family. Check the `fork` and `inkadeApi` fields to identify Inkade.
+
+## Reader API
 
 This document describes the HTTP, WebSocket, WebDAV, and discovery endpoints
-available while CrossPoint Reader is in File Transfer or Calibre Wireless mode.
+available while Inkade is in File Transfer or Calibre Wireless mode.
 
 - HTTP server: port 80
 - WebSocket upload server: port 81
@@ -42,14 +59,19 @@ Response:
 {
   "version": "1.0.0",
   "firmwareFamily": "crosspoint",
+  "fork": "inkade",
+  "forkVersion": "0.1.0",
+  "inkadeApi": 1,
+  "inkadeRuntimes": ["lua54", "wasm"],
+  "inkadeRunningApp": "",
   "pluginApi": 1,
-  "pluginCapabilities": "catalog.lists,catalog.notices,catalog.bundle_install,catalog.version_tracking,catalog.compatibility,catalog.item_details,catalog.encoded_item_fields,catalog.list_index_mapping",
+  "pluginCapabilities": "catalog.lists,catalog.notices,catalog.bundle_install,catalog.version_tracking,catalog.compatibility,catalog.item_details,catalog.encoded_item_fields,catalog.list_index_mapping,catalog.list_requirements,catalog.server_paths",
   "ip": "192.168.1.100",
   "mode": "STA",
   "rssi": -45,
   "freeHeap": 123456,
   "uptime": 3600,
-  "embeddedFonts": false,
+  "embeddedFonts": true,
   "device": "X4"
 }
 ```
@@ -57,7 +79,7 @@ Response:
 | Field | Type | Description |
 |-------|------|-------------|
 | `version` | string | Firmware version |
-| `firmwareFamily` | string | Stable compatibility family; stock CrossPoint uses `crosspoint` |
+| `firmwareFamily` | string | Stable compatibility family; Inkade retains `crosspoint` |
 | `pluginApi` | number | Numeric plugin API level used for catalog compatibility |
 | `pluginCapabilities` | string | Comma-separated firmware capabilities used for catalog compatibility |
 | `ip` | string | Device IP address |
@@ -67,7 +89,7 @@ Response:
 | `uptime` | number | Seconds since boot |
 | `embeddedFonts` | boolean | `true` when the firmware can render TrueType/OpenType fonts embedded in EPUBs (PSRAM boards); the EPUB optimizer then keeps the embedded fonts the device can load |
 | `deviceId` | string | With `?plugin=<name>`: 64 hex chars, stable per device and plugin (SHA-256 of an on-device NVS secret and the name); omitted if NVS is unavailable |
-| `device` | string | `"X3"` or `"X4"` hardware detection |
+| `device` | string | Board name or compatibility label for the active profile |
 
 ## File Management
 
@@ -760,3 +782,7 @@ poll promptly after completion).
 Headless executor page: loads every plugin with its UI hidden so registered
 actions run. Keep it open (browser tab or embedded webview) while jobs are
 queued; jobs enqueued with no page open stay pending until one opens.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/webserver-endpoints.md)

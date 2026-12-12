@@ -1,4 +1,6 @@
-# Plugin events and the book metadata sidecar
+# Inkade plugin events and book metadata
+
+These events belong to the [SD plugin interface](sd-plugins.md). For Lua and Wasm input events, storage and lifecycle callbacks, see the [cartridge SDK](inkade/APP_SDK.md).
 
 Two firmware surfaces that let SD plugins react to what happens on the reader
 and attach service data to books, while keeping all service knowledge out of
@@ -306,3 +308,7 @@ saved network for a few seconds, POSTs
 the compact active-session summary to the plugin's server, shows
 "Synced", and goes to sleep. Nothing was tapped, no browser was involved, and
 the firmware contains no mention of the service.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/plugin-events.md)

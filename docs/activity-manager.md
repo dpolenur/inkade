@@ -1,4 +1,4 @@
-# Activity & ActivityManager Migration Guide
+# Inkade activity lifecycle and rendering
 
 This document explains the refactoring from the original per-activity render task model to the centralized `ActivityManager` introduced in [PR #1016](https://github.com/crosspoint-reader/crosspoint-reader/pull/1016). It covers the architectural differences, what changed for activity authors, and the FreeRTOS task and locking model that underpins the system.
 
@@ -244,29 +244,9 @@ This removes `std::function` overhead (~2-4KB per unique signature) and eliminat
 
 ### FreeRTOS Task Model
 
-The firmware runs on an ESP32-C3, a single-core RISC-V microcontroller. FreeRTOS provides cooperative and preemptive multitasking on this single core — only one task executes at any moment, and the scheduler switches between tasks at yield points (blocking calls, `vTaskDelay`, `taskYIELD`) or when a tick interrupt promotes a higher-priority task.
+Inkade runs on dual-core ESP32-S3 devices. The activity manager coordinates rendering with the activity loop through the render lock. Do not assume the two tasks alternate on a single core.
 
-There are two tasks relevant to the activity system:
-
-```text
-┌──────────────────────┐     ┌──────────────────────────┐
-│ Main Task            │     │ Render Task              │
-│ (Arduino loop)       │     │ (ActivityManager-owned)   │
-│ Priority: 1          │     │ Priority: 1              │
-│                      │     │                          │
-│ Runs:                │     │ Runs:                    │
-│ - gpio.update()      │     │ - ulTaskNotifyTake()     │
-│ - activity->loop()   │     │   (blocks until notified)│
-│ - pending actions    │     │ - RenderLock (mutex)     │
-│ - sleep/power mgmt   │     │ - activity->render()     │
-│ - requestUpdate →────┼─────┼─► xTaskNotify()          │
-│   (end of loop)      │     │                          │
-└──────────────────────┘     └──────────────────────────┘
-```
-
-Both tasks run at priority 1. Since the ESP32-C3 is single-core, they alternate execution: the main task runs `loop()`, then at the end of the loop iteration, notifies the render task if an update was requested. The render task wakes, acquires the mutex, calls `render()`, releases the mutex, and blocks again.
-
-Do not use `xTaskCreate` inside activities. If you have a use case that seems to require a background task, open a discussion to propose a lifecycle-aware `Worker` abstraction first.
+For example, [AppHostActivity](../src/apps/AppHostActivity.cpp) handles input and VM callbacks in its loop. It releases guest resources on exit. The manager already owns the render lock during exit, so acquiring it again there would deadlock. The next screen gets a full refresh after a grayscale cartridge.
 
 ### The Render Mutex and RenderLock
 
@@ -470,3 +450,7 @@ void MyActivity::doNetworkStuff() {
   requestUpdate();
 }
 ```
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/activity-manager.md)

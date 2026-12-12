@@ -1,4 +1,4 @@
-# Firmware licenses
+# Inkade firmware licenses
 
 CrossPoint's original code uses the MIT license in the root `LICENSE` file.
 Third-party code and assets keep their own licenses.
@@ -12,7 +12,7 @@ These notices do not change the original licenses or grant extra permissions.
 
 Corresponding Source means the source and scripts needed to rebuild the firmware.
 GitHub provides a source archive for each release tag.
-That archive contains CrossPoint's code and patches, but it omits submodule contents and downloaded libraries.
+That archive contains Inkade's code and patches, but it omits submodule contents and downloaded libraries.
 
 The release `LICENSE` identifies the source revision and the SDK revision.
 It also lists the source packages for the libraries that PlatformIO downloads.
@@ -20,15 +20,15 @@ Keep these sources and this license file available with the firmware downloads.
 
 To build the same source revision:
 
-1. Clone the repository with `git clone --recursive https://github.com/crosspoint-reader/crosspoint-reader.git`.
+1. Clone the repository with `git clone --branch inkade --recursive https://github.com/dpolenur/inkade.git`.
 2. Select the release tag with `git checkout <release-tag>`.
 3. Download the matching SDK with `git submodule update --init --recursive`.
 4. Follow `docs/contributing/getting-started.md` for the build tools.
-5. Build the required device with `pio run -e <environment>`.
+5. Build the required device with `bash scripts/wsl_build.sh <environment>`.
 
 `platformio.ini` selects the platform, dependency versions, build flags, and patch scripts.
 The source packages listed in the release file include third-party code that the GitHub source archive omits.
-The `scripts/` directory contains CrossPoint's changes to those dependencies.
+The `scripts/` directory contains the project's changes to those dependencies.
 
 ## Third-party material
 
@@ -78,3 +78,7 @@ It does not download packages or create another source archive.
 For the final release, the workflow attaches the license file beside the firmware files.
 Manual release candidate builds upload one firmware ZIP per device.
 The web footer links to the license information in this repository.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/licenses/README.md)

@@ -1,6 +1,8 @@
-# SD-card plugins
+# SD plugins for Inkade
 
-CrossPoint keeps service integrations off the firmware. A plugin is a folder on
+Use a plugin for browser tools or on-device catalogs. For a game or utility that runs on the reader in **Apps & Games**, install a [Lua or Wasm cartridge](inkade/APP_SDK.md) in `/apps/`. The two formats have different manifests, APIs and storage paths.
+
+Inkade loads SD plugins separately from the firmware. A plugin is a folder on
 the SD card; the firmware provides three generic, scheme-neutral surfaces that
 plugins compose. Adding or updating a plugin never requires a firmware build,
 and the firmware carries no vendor names, URLs, or file-format knowledge.
@@ -178,13 +180,13 @@ Hub is the first consumer that motivated this contract, but these are generic
 plugin-system capabilities, not Plugin Hub-specific flags. These values are part
 of the plugin-system contract, not hardware detection.
 
-| Value | Stock CrossPoint value | Purpose |
+| Value | Inkade value | Purpose |
 |---|---|---|
 | `firmware_family` | `crosspoint` | Broad compatibility family. Forks that intentionally keep the same plugin contract can advertise the same family. |
 | `plugin_api` | `1` | Numeric plugin contract level for requirements that need a minimum firmware API generation. |
 | `plugin_capabilities` | comma-separated names below | Fine-grained feature advertisement. A catalog entry may require one or more capabilities without hard-coding a firmware version. |
 
-Stock CrossPoint currently advertises these catalog capabilities:
+Inkade currently advertises these catalog capabilities:
 
 | Capability | What it means | Why it exists in the plugin system |
 |---|---|---|
@@ -217,7 +219,7 @@ download filename/username/password; and sidecar path/body.
 |---|---|---|
 | `{token}` | contents of the token file at `token.path` | template fields |
 | `{cfg.KEY}` | value of `KEY` in the flat JSON config file at `config.file` | template fields |
-| `{firmware_family}` | stable firmware family (`crosspoint` on stock CrossPoint) | template fields |
+| `{firmware_family}` | stable firmware family (`crosspoint` on Inkade) | template fields |
 | `{firmware_version}` | current `CROSSPOINT_VERSION` value | template fields |
 | `{plugin_api}` | numeric plugin API level | template fields |
 | `{plugin_capabilities}` | comma-separated advertised capability names | template fields |
@@ -488,7 +490,7 @@ JSON catalogs may also map `description`, `detail_author`, and `repository` for 
   Hidden files and folders (names that start with `.`) don't mark it, because
   the Library never lists them.
 
-### Heap budget (ESP32-C3, ~380KB total)
+### Plugin memory limits on Inkade
 
 - Manifest ≤ 8KB, token file ≤ 2KB, small API responses (auth, download-url
   hop) ≤ 48KB (hard caps).
@@ -632,3 +634,7 @@ floor can lag real time while the device sits powered off, but it can never
 be rolled back — staying offline delays a due date at most by the powered-off
 gap, it does not suspend it. A book with a due date and no trustworthy clock
 at all refuses to open and asks for one Wi-Fi connection.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/sd-plugins.md)

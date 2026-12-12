@@ -1,45 +1,17 @@
-# Development Workflow
+# Inkade development workflow
 
-This page defines the expected local workflow before opening a pull request.
+Start from the current `inkade` branch. Check `git remote -v`, `git status -sb` and `git submodule status` before editing. Keep the SDK pinned unless you intend to update it.
 
-## 1) Fork and create a focused branch
+## Choose the right layer
 
-- Fork the repository to your own GitHub account
-- Clone your fork locally and add the upstream repository if needed
-- Enable repo hooks once per clone: `git config core.hooksPath .githooks && chmod +x .githooks/pre-commit`
+- Put standalone tools and games in SD cartridges. The [M4 builder](../../scripts/build_m4.py) packages source and read-only assets.
+- Put shared runtime behavior in `src/apps/` or `lib/InkadeRuntime/`. Keep VM heaps and app framebuffers in PSRAM.
+- For reader changes, follow the [activity lifecycle](../activity-manager.md) and use shared UI components. Keep X4 Classic button navigation functional.
 
-- Branch from `develop`
-- Keep each PR focused on one fix or feature area
+## Before sharing a change
 
-## 2) Implement with scope in mind
+Use `./bin/clang-format-fix -g` on modified C/C++ files before staging and inspect the resulting diff. Run [the relevant checks](testing-debugging.md). Include measured memory changes, device results and known limitations. Update the [roadmap](../inkade/ROADMAP.md) for a completed milestone. Target Inkade changes at this fork's `inkade` branch.
 
-- Confirm your idea is in project scope: [SCOPE.md](../../SCOPE.md)
-- Prefer incremental changes over broad refactors
+---
 
-## 3) Run local checks
-
-```sh
-./bin/clang-format-fix
-pio check --fail-on-defect low --fail-on-defect medium --fail-on-defect high
-pio run
-```
-
-CI enforces formatting, static analysis, and build checks.
-Use clang-format 21+ locally to match CI.
-If `clang-format` is missing or too old locally, see [Getting Started](./getting-started.md).
-
-## 4) Open the PR
-
-- Target `develop` (the repository's default branch)
-- Use a semantic title (example: `fix: avoid crash when opening malformed epub`)
-- Fill out `.github/PULL_REQUEST_TEMPLATE.md`
-- Describe the problem, approach, and any tradeoffs
-- Include reproduction and verification steps for bug fixes
-
-## 5) Review etiquette
-
-- Be explicit and concise in responses
-- Keep discussions technical and respectful
-- Assume good intent and focus on code-level feedback
-
-For community expectations, see [GOVERNANCE.md](../../GOVERNANCE.md).
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/development-workflow.md)

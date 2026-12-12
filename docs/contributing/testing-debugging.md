@@ -1,48 +1,26 @@
-# Testing and Debugging
+# Testing and debugging Inkade
 
-CrossPoint runs on real hardware, so debugging usually combines local build checks and on-device logs.
+Run from the checkout in WSL. Each `wsl_build.sh` invocation shares the same mirror, so wait for one to finish before starting another.
 
-## Local checks
-
-Make sure `clang-format` 21+ is installed and available in `PATH` before running the formatting step.
-If needed, see [Getting Started](./getting-started.md).
-
-```sh
-./bin/clang-format-fix
-pio check --fail-on-defect low --fail-on-defect medium --fail-on-defect high
-pio run
+```bash
+bash scripts/wsl_build.sh x4pro
+bash scripts/run_inkade_host_tests.sh
+bash scripts/wsl_build.sh test
+bash scripts/wsl_build.sh x4c
+bash scripts/wsl_build.sh sim-build
+python3 test/inkade_m4/classic_pack.py ~/build/inkade/.pio/build/simulator_x4_classic/program
 ```
 
-## Flash and monitor
+The x4pro build supplies ArduinoJson headers. The Inkade host suite covers book formats, Lua, WAMR and packaged cartridges. The separate test target runs Python checks and CTest. The Classic script drives button input with a temporary SD card and simulated weather responses.
 
-Flash firmware:
+## Device regressions
 
-```sh
-pio run --target upload
-```
+Use the [emulator guide](../inkade/EMULATORS.md) and [M4 QEMU command](../../cartridges/m4/README.md). Check logs for unexpected boots and faults. Compare free PSRAM and the largest free block at equivalent launcher states after warm-up. The [roadmap](../inkade/ROADMAP.md) lists expected probe faults and measurements.
 
-Open serial monitor:
+## On hardware
 
-```sh
-pio device monitor
-```
+Test the actual board profile. Check short and held Back, navigation, updates after grayscale, Wi-Fi ownership and app teardown. Capture the build revision and steps with any failure. Remove credentials and private book or note contents from logs. See [troubleshooting](../troubleshooting.md).
 
-Optional enhanced monitor:
+---
 
-```sh
-python3 -m pip install pyserial colorama matplotlib
-python3 scripts/debugging_monitor.py
-```
-
-## Useful bug report contents
-
-- Firmware version and build environment
-- Exact steps to reproduce
-- Expected vs actual behavior
-- Serial logs from boot through failure
-- Whether issue reproduces after clearing `.crosspoint/` cache on SD card
-
-## Common troubleshooting references
-
-- [User Guide troubleshooting section](../../USER_GUIDE.md#7-troubleshooting-issues--escaping-bootloop)
-- [Webserver troubleshooting](../troubleshooting.md)
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/testing-debugging.md)

@@ -1,6 +1,14 @@
-# Web Server Guide
+# Inkade file transfer and live development
 
-This guide explains how to use CrossPoint Reader's built-in web server for file
+## Apps and Games
+
+Hold Confirm in **Apps & Games** and choose **Start Live Dev Server**. On a trusted network, open the displayed address with `/apps` appended. The console lists installed cartridges and lets you launch, reload or stop the active app and view logs. Choose **Stop Live Dev Server** when finished.
+
+The web console at `/apps` and the SD folder `/apps/` serve different purposes. See the [Inkade endpoints](webserver-endpoints.md) and [SDK](inkade/APP_SDK.md).
+
+## Reader transfers
+
+This guide explains how to use Inkade's built-in web server for file
 transfer, device settings, Wi-Fi/OPDS management, and SD-card font management.
 
 ## Overview
@@ -32,7 +40,7 @@ networks or in hotspot mode when you control who is connected.
 ## Join Network Mode
 
 1. Select **Join Network**.
-2. If you have saved Wi-Fi credentials, CrossPoint first tries the last
+2. If you have saved Wi-Fi credentials, Inkade first tries the last
    connected network, then other visible saved networks in signal-strength
    order. Press **Back** to cancel or **Confirm** to stop auto-connect and show
    the network list.
@@ -130,7 +138,7 @@ font magic bytes before accepting the upload.
 Installed fonts appear in **Settings > Reader > Font Family** after the font
 registry refreshes.
 
-On devices with external RAM enabled in CrossPoint, you can use TTF/OTF/TTC
+On Inkade devices, you can use TTF/OTF/TTC
 fonts directly.
 Copy them into `/fonts/` or `/.fonts/` on the SD card. The Fonts page and
 `/api/fonts/upload` accept `.ttf` and `.otf` files but not `.ttc`. See the
@@ -174,3 +182,7 @@ Endpoint details are documented in [webserver-endpoints.md](./webserver-endpoint
 - [Webserver Endpoints](./webserver-endpoints.md)
 - [SD Card Fonts](./sd-card-fonts.md)
 - [Troubleshooting](./troubleshooting.md)
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/webserver.md)

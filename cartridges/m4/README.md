@@ -34,3 +34,5 @@ After building x4pro, run this PowerShell command from the checkout with eink-qe
 $inputs = Get-ChildItem cartridges/m4/apps/*.ikd | ForEach-Object { '--put'; "$($_.FullName)=/apps" }
 & ../tools/eink-qemu/bin/eink-qemu.exe run --turbo --machine x4pro --no-frames --out .pio/qemu/m4 @inputs --script test/qemu/m4_e2e.steps .pio/build/x4pro
 ```
+
+See the [Inkade SDK](../../docs/inkade/APP_SDK.md) for guest APIs and the [original CrossPoint controls](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md) for inherited reader settings.

@@ -1,6 +1,8 @@
-# Architecture Overview
+# Inkade firmware architecture
 
-CrossPoint is firmware for the Xteink X4 (unaffiliated with Xteink), built with PlatformIO targeting the ESP32-C3 microcontroller.
+See the [Inkade runtime architecture](../inkade/ARCHITECTURE.md) for the PSRAM arena, WAMR, Lua and document providers. The native reader and app launcher share the activity manager. Only one foreground cartridge runs at a time.
+
+Inkade runs on ESP32-S3 boards with 8 MB PSRAM. The default PlatformIO environment is `x4c`.
 
 At a high level, it is firmware that uses an activity-driven application architecture loop with persistent settings/state, SD-card-first caching, and a rendering pipeline optimized for e-ink constraints.
 
@@ -8,7 +10,7 @@ At a high level, it is firmware that uses an activity-driven application archite
 
 ```mermaid
 graph TD
-    A[Hardware: ESP32-C3 + SD + E-ink + Buttons] --> B[freeink-sdk]
+    A[Hardware: ESP32-S3 + SD + E-ink + Buttons] --> B[freeink-sdk]
     B --> C[lib/hal wrappers]
     C --> D[src/main.cpp runtime loop]
     D --> E[Activities layer]
@@ -83,7 +85,7 @@ flowchart LR
 
 Why caching matters:
 
-- RAM is limited on ESP32-C3, so expensive parsed/layout data is persisted to SD
+- Internal RAM is limited on ESP32-S3, so expensive parsed/layout data is persisted to SD
 - repeat opens/page navigation can reuse cached data instead of full reparsing
 
 ## Reader internals call graph
@@ -220,3 +222,7 @@ Before implementing larger ideas, check:
 
 - [SCOPE.md](../../SCOPE.md)
 - [GOVERNANCE.md](../../GOVERNANCE.md)
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/architecture.md)

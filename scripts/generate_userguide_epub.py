@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent.parent
 SOURCE_MD = ROOT / "USER_GUIDE.md"
-OUTPUT_EPUB = ROOT / "CrossPoint_User_Guide.epub"
+OUTPUT_EPUB = ROOT / "Inkade_User_Guide.epub"
 LOGO_PNG = ROOT / "src/images/Logo120.png"
 
 # Portrait cover dimensions matching the X4 display (480×800)
@@ -142,10 +142,10 @@ def make_cover_png() -> bytes:
         font_title = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', 52)
         font_sub = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf', 32)
     except OSError:
-        font_title = ImageFont.load_default()
-        font_sub = font_title
+        font_title = ImageFont.load_default(size=52)
+        font_sub = ImageFont.load_default(size=32)
 
-    title = 'CrossPoint'
+    title = 'Inkade'
     subtitle = 'User Guide'
 
     # Draw title text
@@ -204,11 +204,37 @@ def preprocess_callouts(text: str) -> str:
 def strip_toc(text: str) -> str:
     """Remove the inline TOC list that follows the H1 heading."""
     return re.sub(
-        r'(\n# CrossPoint User Guide\n)(.*?)(\n## 1\.)',
-        lambda m: m.group(1) + m.group(3),
+        r'^- \[Inkade User Guide\]\(#inkade-user-guide\).*?(?=^## 1\.)',
+        '',
         text,
-        flags=re.DOTALL,
+        flags=re.MULTILINE | re.DOTALL,
     )
+
+
+def heading_id(text: str, separator: str) -> str:
+    """Keep the guide's GitHub-style fragment identifiers in chapter XHTML."""
+    return re.sub(r'[^\w -]', '', _html.unescape(text).lower()).replace(' ', separator)
+
+
+def chapter_links(chapters):
+    """Resolve local headings across chapters and link repository files online."""
+    targets = {
+        key: f'chap_{anchor}.xhtml'
+        for anchor, _, fragment in chapters
+        for key in re.findall(r' id="([^"]+)"', fragment)
+    }
+
+    def relink(match):
+        href = match.group(1)
+        if href.startswith('#') and href[1:] in targets:
+            return f'href="{targets[href[1:]]}{href}"'
+        if not re.match(r'^(?:[a-zA-Z][\w+.-]*:|#|/)', href):
+            path = href.removeprefix('./')
+            return f'href="https://github.com/dpolenur/inkade/blob/inkade/{path}"'
+        return match.group(0)
+
+    for anchor, title, fragment in chapters:
+        yield anchor, title, re.sub(r'href="([^"]+)"', relink, fragment)
 
 
 def split_chapters(html: str):
@@ -218,7 +244,7 @@ def split_chapters(html: str):
     positions = [(m.start(), m.group(0), m.group(2)) for m in pattern.finditer(html)]
 
     if not positions:
-        return [('intro', 'CrossPoint User Guide', html)]
+        return [('intro', 'Inkade User Guide', html)]
 
     intro_html = html[:positions[0][0]].strip()
     if intro_html:
@@ -258,14 +284,17 @@ def build_epub():
     source = strip_toc(source)
     source = preprocess_callouts(source)
 
-    md = markdown.Markdown(extensions=['tables', 'fenced_code', 'attr_list'])
+    md = markdown.Markdown(
+        extensions=['tables', 'fenced_code', 'attr_list', 'toc'],
+        extension_configs={'toc': {'slugify': heading_id}},
+    )
     body_html = md.convert(source)
 
     book = epub.EpubBook()
-    book.set_identifier('crosspoint-user-guide-v1')
-    book.set_title('CrossPoint User Guide')
+    book.set_identifier('inkade-user-guide-v1')
+    book.set_title('Inkade User Guide')
     book.set_language('en')
-    book.add_author('CrossPoint Reader Project')
+    book.add_author('Inkade contributors')
 
     style = epub.EpubItem(
         uid='style',
@@ -275,7 +304,7 @@ def build_epub():
     )
     book.add_item(style)
 
-    # Full-size cover image (480×800) — used by CrossPoint for home-screen thumbnail.
+    # Full-size cover image (480×800) — used by Inkade for home-screen thumbnail.
     # uid='cover-image' matches the EPUB 2 <meta name="cover" content="cover-image"/> value.
     cover_png_bytes = make_cover_png()
     cover_img_item = epub.EpubItem(
@@ -286,22 +315,22 @@ def build_epub():
     )
     cover_img_item.properties = ['cover-image']  # EPUB 3 manifest property
     book.add_item(cover_img_item)
-    # EPUB 2 cover declaration — CrossPoint's Tier 1 OPF lookup
+    # EPUB 2 cover declaration — Inkade's Tier 1 OPF lookup
     book.add_metadata('OPF', 'meta', '', {'name': 'cover', 'content': 'cover-image'})
 
     # Cover page XHTML — first readable page in the spine
-    cover_page = epub.EpubHtml(title='CrossPoint User Guide', file_name='cover.xhtml', lang='en')
+    cover_page = epub.EpubHtml(title='Inkade User Guide', file_name='cover.xhtml', lang='en')
     cover_page.content = make_xhtml(
-        'CrossPoint User Guide',
+        'Inkade User Guide',
         '<div class="cover-page">'
-        '<img src="images/cover.png" alt="CrossPoint User Guide cover"/>'
+        '<img src="images/cover.png" alt="Inkade User Guide cover"/>'
         '</div>',
     )
     cover_page.add_item(style)
     cover_page.add_item(cover_img_item)
     book.add_item(cover_page)
 
-    chapters_data = split_chapters(body_html)
+    chapters_data = chapter_links(split_chapters(body_html))
     epub_chapters = []
 
     for anchor, title, fragment in chapters_data:
@@ -316,7 +345,7 @@ def build_epub():
     book.add_item(epub.EpubNcx())
     book.add_item(epub.EpubNav())
 
-    # nav is excluded from the spine — CrossPoint locates it via properties="nav" in
+    # nav is excluded from the spine — Inkade locates it via properties="nav" in
     # the manifest and does not respect linear="no", so omitting it prevents it from
     # appearing as a readable page. Cover is the first spine item.
     book.spine = [cover_page] + epub_chapters

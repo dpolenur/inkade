@@ -1,36 +1,18 @@
-## Summary
+## Inkade change
 
-* **What is the goal of this PR?** (e.g., Implements the new feature for file uploading.)
-* **What changes are included?**
+What user problem does this solve? How does it fit the [scope](https://github.com/dpolenur/inkade/blob/inkade/SCOPE.md) and [roadmap](https://github.com/dpolenur/inkade/blob/inkade/docs/inkade/ROADMAP.md)?
 
-## Scope Check
+## Verification
 
-CrossPoint is intentionally narrow. See [SCOPE.md](../blob/master/SCOPE.md) and [ROADMAP.md](../blob/master/ROADMAP.md).
-Please confirm:
+- [ ] Target branch is `inkade`.
+- [ ] List host, firmware, simulator and QEMU checks with results.
+- [ ] Describe hardware tested, steps and any unverified behavior.
+- [ ] Report effects on flash, internal RAM, PSRAM, refresh behavior and app permissions where relevant.
 
-- [ ] I have read SCOPE.md and ROADMAP.md.
-- [ ] This PR is **not** a new built-in theme (themes are temporarily closed pending the move to SD-loaded themes).
-- [ ] This PR is **not** a new external network connector (sync engine, cloud storage, remote file access, etc.).
-- [ ] This PR is **not** an interactive app, writing tool, RSS/news/browser, media playback, or PDF feature.
-- [ ] The stock firmware does not already handle this well, **and** no other popular CrossPoint fork already does
-      (or, if one does, I explain why CrossPoint still needs it below).
-- [ ] If this PR touches `freeink-sdk/`, `lib/hal/`, the bootloader, OTA, or recovery code, I have coordinated with
-      the relevant maintainer.
+## Maintenance
 
-**If this PR was opened against the previous (broader) scope and was already in flight under Phase 0, link the
-relevant Discussion or issue so reviewers can see the history.**
-
-## Additional Context
-
-* Add any other information that might be helpful for the reviewer (e.g., performance implications, potential risks,
-  specific areas to focus on).
-* Memory / flash impact, if known.
+Describe risks, ongoing ownership, upstream dependencies and any AI assistance.
 
 ---
 
-### AI Usage
-
-While CrossPoint doesn't have restrictions on AI tools in contributing, please be transparent about their usage as it
-helps set the right context for reviewers.
-
-Did you use AI tools to help write this code? _**< YES | PARTIALLY | NO >**_
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/.github/PULL_REQUEST_TEMPLATE.md)

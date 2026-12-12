@@ -1,5 +1,5 @@
 ---
-title: Inkade M1 Markdown Showcase
+title: Inkade reader and app guide
 author: Inkade Contributors
 lang: en
 ---
@@ -14,7 +14,7 @@ Inkade renders **rich Markdown** natively with custom fonts, hyphenation, and cr
 
 - [x] YAML frontmatter (`title`, `author`, `lang`, `cover`)
 - [x] GitHub Flavored Markdown (GFM) tables and ~~strikethrough~~
-- [ ] Optional user `.wasm` and `.lua` cartridges in M2–M4
+- [x] Lua and WebAssembly cartridges under **Apps & Games**
 
 ### Feature Support Matrix
 
@@ -22,7 +22,13 @@ Inkade renders **rich Markdown** natively with custom fonts, hyphenation, and cr
 |:-------|:---------:|-----------:|
 | Markdown | `.md`, `.markdown` | Tables, code blocks |
 | FictionBook2 | `.fb2`, `.fb2.zip` | Covers, notes, Cyrillic |
-| EPUB | `.epub` | Full CrossPoint engine |
+| EPUB | `.epub` | Native reader |
+
+## Try the starter pack
+
+Copy the six Inkade cartridge files to `/apps/` on the SD card. Open **Apps & Games** and choose a cartridge. Hold Back for 1.5 seconds to open the system menu.
+
+In Quick-Jot, press Confirm to type, accept the keyboard, then press Right to export. Approve the save and open the result in **Browse Files → notes**.
 
 ## Code Example
 
@@ -38,3 +44,7 @@ int main() {
 # Chapter 2: Navigation & Footnotes
 
 Look at inline `code` and internal chapter links like [Jump to Core Checklist](#core-formatting-checklist).
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/USER_GUIDE.md)

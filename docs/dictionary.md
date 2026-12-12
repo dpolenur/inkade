@@ -1,4 +1,6 @@
-# Dictionary
+# Dictionaries in Inkade
+
+Open a book through the native reader and use **Look Up** in the reader menu. Dictionary files belong on the SD card outside `/apps/`. A cartridge's private storage is separate from the reader dictionary.
 
 Look up words and phrases while reading an EPUB using an offline StarDict dictionary stored on the SD card.
 
@@ -16,7 +18,7 @@ A dictionary folder must contain:
 Not supported: dictionaries with 64-bit index offsets (`idxoffsetbits=64` in the `.ifo` — rare, and rejected with an error).
 
 > [!NOTE]  
-> If you use .dict.dz and Crosspoint failed to load your dictionary with error message "Not enough memory", try unzipping it.
+> If you use .dict.dz and Inkade failed to load your dictionary with error message "Not enough memory", try unzipping it.
 
 ## Setting Up a Dictionary
 
@@ -112,3 +114,7 @@ The screen also closes if a failed forward lookup cannot reload the current defi
 - [Fictionaries](https://fictionary.gumroad.com/) provides dictionaries for various speculative fiction books and series.
 - [World Factbooks Archive](https://github.com/MilkMp/CIA-World-Factbooks-Archive-1990-2025) provides 36 years of CIA's World Factbook dictionaries in StarDict format.
 - [StarDict-Hebrew](https://github.com/Uri-Tauber/StarDict-Hebrew) Hebrew-English StarDict versions of Babylon dictionaries.
+
+---
+
+[CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/dictionary.md)
