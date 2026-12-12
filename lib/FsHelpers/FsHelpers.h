@@ -63,10 +63,31 @@ inline bool hasTxtExtension(const String& fileName) {
   return hasTxtExtension(std::string_view{fileName.c_str(), fileName.length()});
 }
 
-// Check for .md extension (case-insensitive)
+// Check for .md or .markdown extension (case-insensitive)
 bool hasMarkdownExtension(std::string_view fileName);
+inline bool hasMarkdownExtension(const String& fileName) {
+  return hasMarkdownExtension(std::string_view{fileName.c_str(), fileName.length()});
+}
+
+// Check for .fb2.zip compound extension (case-insensitive)
+bool hasFb2ZipExtension(std::string_view fileName);
+inline bool hasFb2ZipExtension(const String& fileName) {
+  return hasFb2ZipExtension(std::string_view{fileName.c_str(), fileName.length()});
+}
+
+// Check for .fb2 or .fb2.zip extension (case-insensitive)
+bool hasFb2Extension(std::string_view fileName);
+inline bool hasFb2Extension(const String& fileName) {
+  return hasFb2Extension(std::string_view{fileName.c_str(), fileName.length()});
+}
 
 bool hasReflowableBookExtension(std::string_view fileName);
+
+// Check for .ikd Inkade app cartridge extension (case-insensitive)
+bool hasInkadeAppExtension(std::string_view fileName);
+inline bool hasInkadeAppExtension(const String& fileName) {
+  return hasInkadeAppExtension(std::string_view{fileName.c_str(), fileName.length()});
+}
 
 // Check for .css extension (case-insensitive)
 bool hasCssExtension(std::string_view fileName);

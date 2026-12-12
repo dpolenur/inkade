@@ -1,0 +1,33 @@
+# End-to-end M2 Inkade verification on x4pro
+ready
+shot:m2_home
+heap:before_launch
+
+# Open Apps & Games from Home menu
+touch:200,490
+wait-screen
+shot:m2_launcher
+
+# Launch Ink Grid Demo (first row in AppLauncher)
+touch:200,140
+wait-screen
+shot:m2_app_initial
+heap:app_running
+
+# Move cursor down via physical button + tap canvas cell to paint black
+press:down
+wait-screen
+touch:240,260
+wait-screen
+shot:m2_app_painted
+
+# Trigger Inkade System Escape Overlay via Home key
+press:home
+wait-screen
+shot:m2_escape_overlay
+
+# Tap row 4 ("Quit to Launcher")
+touch:240,490
+wait-screen
+shot:m2_after_quit
+heap:after_exit

@@ -80,7 +80,7 @@ def inject_version(env):
     # Only applies to development environments; release envs set the
     # version via build_flags in platformio.ini and are unaffected.
     if env['PIOENV'] not in (
-        'default', 'sticky', 'x4pro', 'x4c', 'metalio_eink4', 'papermono', 'eego_a4', 'picco', 'onepage'
+        'sticky', 'x4pro', 'x4c', 'metalio_eink4', 'papermono', 'eego_a4', 'picco'
     ):
         return
 
@@ -116,4 +116,4 @@ except NameError:
             return None
 
     _project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    inject_version(_Env({'PIOENV': 'default', 'PROJECT_DIR': _project_dir}))
+    inject_version(_Env({'PIOENV': 'x4c', 'PROJECT_DIR': _project_dir}))

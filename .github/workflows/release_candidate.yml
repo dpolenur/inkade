@@ -15,14 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - pio_env: gh_release_rc
-            device: x3-x4
-          - pio_env: sticky-gh_release_rc
-            device: sticky
-          - pio_env: x4pro-gh_release_rc
-            device: x4pro
           - pio_env: x4c-gh_release_rc
             device: x4c
+          - pio_env: x4pro-gh_release_rc
+            device: x4pro
+          - pio_env: sticky-gh_release_rc
+            device: sticky
           - pio_env: papermono-gh_release_rc
             device: papermono
           - pio_env: metalio_eink4-gh_release_rc
@@ -31,8 +29,6 @@ jobs:
             device: eego_a4
           - pio_env: picco-gh_release_rc
             device: picco
-          - pio_env: onepage-gh_release_rc
-            device: onepage
     steps:
       - name: Set artifact name
         id: artifact
@@ -43,7 +39,7 @@ jobs:
             echo "::error::Enter a release name of 1–200 characters using letters, digits, dots, underscores, or hyphens."
             exit 1
           fi
-          echo "name=crosspoint-${RELEASE_NAME}-${{ matrix.device }}" >> "$GITHUB_OUTPUT"
+          echo "name=inkade-${RELEASE_NAME}-${{ matrix.device }}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
         with:

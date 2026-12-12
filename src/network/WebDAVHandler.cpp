@@ -835,7 +835,10 @@ bool WebDAVHandler::getOverwrite(WebServer& s) const {
 
 String WebDAVHandler::getMimeType(const String& path) {
   if (FsHelpers::hasEpubExtension(path)) return "application/epub+zip";
+  if (FsHelpers::hasFb2ZipExtension(path)) return "application/x-zip-compressed-fb2";
+  if (FsHelpers::hasFb2Extension(path)) return "application/x-fictionbook+xml";
   if (FsHelpers::checkFileExtension(path, ".pdf")) return "application/pdf";
+  if (FsHelpers::hasMarkdownExtension(path)) return "text/markdown";
   if (FsHelpers::hasTxtExtension(path)) return "text/plain";
   if (FsHelpers::checkFileExtension(path, ".html") || FsHelpers::checkFileExtension(path, ".htm")) return "text/html";
   if (FsHelpers::checkFileExtension(path, ".css")) return "text/css";

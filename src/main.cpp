@@ -43,6 +43,8 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
+#include "apps/AppCrashGuard.h"
+#include "apps/InkadeDevBridge.h"
 #include "CrossPointState.h"
 #include "KOReaderCredentialStore.h"
 #include "LcpPassphraseStore.h"
@@ -604,6 +606,8 @@ void enterDeepSleep(bool fromTimeout = false) {
 
   // Stop Bluetooth before plugin delivery can start WiFi; a timeout defers delivery.
   deepSleepInProgress = true;
+  AppCrashGuard::disarm();
+  InkadeDevBridge::instance().stopServer();
   const bool bluetoothStopped = bleturner::beforeSleep(2000);
   if (!bluetoothStopped) LOG_ERR("SLP", "Bluetooth did not stop; deferring sleep-event delivery");
   sleepJoinFailed = false;
@@ -721,6 +725,7 @@ void setup() {
   silentRebootMagic = 0;
   silentRebootTarget = 0;
   silentRebootPayload = 0;
+  AppCrashGuard::checkAndClearOnBoot();
 
   gpio.begin();
   powerManager.begin();

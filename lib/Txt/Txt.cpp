@@ -14,6 +14,8 @@
 
 #include "TxtToHtml.h"
 
+bool Txt::isPlainTxt(std::string_view path) { return FsHelpers::hasTxtExtension(path); }
+
 bool Txt::isTxtOrMd(std::string_view path) {
   return FsHelpers::hasTxtExtension(path) || FsHelpers::hasMarkdownExtension(path);
 }

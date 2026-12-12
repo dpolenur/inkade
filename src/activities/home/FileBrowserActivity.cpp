@@ -68,7 +68,14 @@ void formatFileName(const std::string& filename, char* buffer, const size_t buff
     return;
   }
   const bool isDirectory = filename.back() == '/';
-  const size_t dot = isDirectory ? filename.size() - 1 : filename.rfind('.');
+  size_t dot = std::string::npos;
+  if (isDirectory) {
+    dot = filename.size() - 1;
+  } else if (FsHelpers::hasFb2ZipExtension(filename)) {
+    dot = filename.size() > 8 ? filename.size() - 8 : filename.size();
+  } else {
+    dot = filename.rfind('.');
+  }
   const int length = static_cast<int>(dot == std::string::npos ? filename.size() : dot);
   const char* format = isDirectory && !UITheme::getInstance().getTheme().showsFileIcons() ? "[%.*s]" : "%.*s";
   snprintf(buffer, bufferSize, format, length, filename.c_str());
@@ -79,6 +86,10 @@ void formatFileName(const std::string& filename, char* buffer, const size_t buff
 void formatFileExtension(const std::string& filename, char* buffer, const size_t bufferSize) {
   buffer[0] = '\0';
   if (filename.empty() || filename.back() == '/') return;
+  if (FsHelpers::hasFb2ZipExtension(filename) && filename.size() > 8) {
+    snprintf(buffer, bufferSize, "%s", filename.c_str() + filename.size() - 8);
+    return;
+  }
   if (const char* extension = strrchr(filename.c_str(), '.')) snprintf(buffer, bufferSize, "%s", extension);
 }
 
@@ -132,7 +143,7 @@ void FileBrowserActivity::loadFiles() {
           files.emplace_back(filename);
         }
       } else if (FsHelpers::hasReflowableBookExtension(filename) || FsHelpers::hasXtcExtension(filename) ||
-                 FsHelpers::hasImageExtension(filename)) {
+                 FsHelpers::hasImageExtension(filename) || FsHelpers::hasInkadeAppExtension(filename)) {
         files.emplace_back(filename);
       }
     }

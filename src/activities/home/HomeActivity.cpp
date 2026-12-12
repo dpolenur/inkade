@@ -9,6 +9,7 @@
 #include <I18n.h>
 #include <LibraryBuilder.h>
 #include <LibraryIndexFile.h>
+#include <Markdown.h>
 #include <Memory.h>
 #include <Txt.h>
 #include <Utf8.h>
@@ -29,7 +30,7 @@
 #include "util/BookProgress.h"
 
 int HomeActivity::getMenuItemCount() const {
-  int count = 4;  // File Browser, Library, File transfer, Settings
+  int count = 5;  // File Browser, Library, Apps & Games, File transfer, Settings
   if (!recentBooks.empty()) {
     count += recentBooks.size();
   }
@@ -160,20 +161,24 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
     const auto thumbPath = epub->getThumbBmpPath(height);
     if (Storage.exists(thumbPath.c_str())) return;
 
-    const bool isTextBook = Txt::isTxtOrMd(book.path);
-    const auto companionCover = isTextBook ? Txt::findCompanionCoverImage(book.path) : std::string();
-    if (isTextBook && companionCover.empty()) {
-      gridCoverFailures.push_back(book.path);
-      book.coverBmpPath.clear();
-      return;
-    }
-
-    showLoadingOnce();
-    if (isTextBook) {
+    const bool isPlainTxt = Txt::isPlainTxt(book.path);
+    const bool isMarkdown = FsHelpers::hasMarkdownExtension(book.path);
+    if (isPlainTxt || isMarkdown) {
+      const auto coverPath =
+          isMarkdown ? Markdown::findCoverImage(book.path) : Txt::findCompanionCoverImage(book.path);
+      if (coverPath.empty()) {
+        gridCoverFailures.push_back(book.path);
+        book.coverBmpPath.clear();
+        return;
+      }
+      showLoadingOnce();
       epub->setupCacheDir();
-      if (Txt::convertCoverImageToBmp(companionCover, thumbPath, height)) return;
-    } else if (epub->generateThumbBmpFromSource(height)) {
-      return;
+      if (Txt::convertCoverImageToBmp(coverPath, thumbPath, height)) return;
+    } else {
+      showLoadingOnce();
+      if (epub->generateThumbBmpFromSource(height)) {
+        return;
+      }
     }
   } else if (FsHelpers::hasXtcExtension(book.path)) {
     auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.crosspoint");
@@ -366,6 +371,9 @@ void HomeActivity::loop() {
       case HomeMenuItem::LIBRARY:
         onLibraryOpen();
         break;
+      case HomeMenuItem::APPS:
+        onAppsOpen();
+        break;
       case HomeMenuItem::PLUGINS:
         onPluginsOpen();
         break;
@@ -488,11 +496,17 @@ void HomeActivity::loop() {
   const int renderedMenuCount =
       menuCount - (metrics.homeContinueReadingInMenu ? 0 : static_cast<int>(recentBooks.size()));
   int menuRow = -1;
-  // Row height from the theme, not the metrics table: RoundedRaff draws
-  // font-derived rows and the touch grid must match the visuals exactly.
-  const int menuRowHeight = GUI.getMenuRowHeight(renderer);
-  const auto menuTouch = mappedInput.rowTouch(menuRow, menuTop, menuRowHeight + metrics.menuSpacing, renderedMenuCount,
-                                              0, INT32_MAX, menuRowHeight);
+  // Row height from the theme, compacted identically to drawButtonMenu when items exceed available height.
+  int menuRowHeight = GUI.getMenuRowHeight(renderer);
+  int menuSpacing = metrics.menuSpacing;
+  const int availMenuHeight = std::max(0, renderer.getScreenHeight() - menuTop - metrics.buttonHintsHeight - 4);
+  if (!metrics.homeContinueReadingInMenu && renderedMenuCount > 0 &&
+      renderedMenuCount * menuRowHeight + (renderedMenuCount - 1) * menuSpacing > availMenuHeight) {
+    menuSpacing = std::min(menuSpacing, 6);
+    menuRowHeight = std::max(34, (availMenuHeight - (renderedMenuCount - 1) * menuSpacing) / renderedMenuCount);
+  }
+  const auto menuTouch = mappedInput.rowTouch(menuRow, menuTop, menuRowHeight + menuSpacing, renderedMenuCount, 0,
+                                              INT32_MAX, menuRowHeight);
   if (menuTouch != MappedInputManager::RowTouch::None) {
     const int touchedIndex =
         metrics.homeContinueReadingInMenu ? menuRow : menuRow + static_cast<int>(recentBooks.size());
@@ -589,13 +603,13 @@ void HomeActivity::render(RenderLock&&) {
                           std::bind(&HomeActivity::storeCoverBuffer, this), continueReadingProgress);
 
   // Build menu items dynamically
-  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_FILE_TRANSFER),
+  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_APPS_GAMES), tr(STR_FILE_TRANSFER),
                                         tr(STR_SETTINGS_TITLE)};
-  std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
+  std::vector<UIIcon> menuIcons = {Folder, Library, Apps, Transfer, Settings};
 
   if (slotItem() != HomeMenuItem::NONE) {
-    menuItems.insert(menuItems.begin() + 2, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
-    menuIcons.insert(menuIcons.begin() + 2, hasPlugins ? Plugins : Book);
+    menuItems.insert(menuItems.begin() + 3, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
+    menuIcons.insert(menuIcons.begin() + 3, hasPlugins ? Plugins : Book);
   }
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -604,12 +618,10 @@ void HomeActivity::render(RenderLock&&) {
     menuIcons.insert(menuIcons.begin(), Book);
   }
 
+  const int menuTopY = metrics.homeTopPadding + metrics.homeCoverTileHeight + metrics.homeMenuTopOffset;
+  const int menuAvailHeight = std::max(0, pageHeight - menuTopY - metrics.buttonHintsHeight - 4);
   GUI.drawButtonMenu(
-      renderer,
-      Rect{content.x, metrics.homeTopPadding + metrics.homeCoverTileHeight + metrics.homeMenuTopOffset, content.width,
-           pageHeight - (metrics.headerHeight + metrics.homeTopPadding + metrics.verticalSpacing +
-                         metrics.homeMenuTopOffset + metrics.buttonHintsHeight)},
-      static_cast<int>(menuItems.size()),
+      renderer, Rect{content.x, menuTopY, content.width, menuAvailHeight}, static_cast<int>(menuItems.size()),
       metrics.homeContinueReadingInMenu ? selectorIndex : selectorIndex - recentBooks.size(),
       [&menuItems](int index) { return std::string(menuItems[index]); },
       [&menuIcons](int index) { return menuIcons[index]; });
@@ -633,6 +645,8 @@ void HomeActivity::onRecentBookSelected(const std::string& path) { activityManag
 void HomeActivity::onFileBrowserOpen() { activityManager.goToFileBrowser(); }
 
 void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
+
+void HomeActivity::onAppsOpen() { activityManager.goToApps(); }
 
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 

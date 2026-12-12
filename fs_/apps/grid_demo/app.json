@@ -1,0 +1,15 @@
+{
+  "id": "com.inkade.grid_demo",
+  "name": "Ink Grid Demo",
+  "version": "1.0.0",
+  "author": "Inkade",
+  "description": "Button-first 8x8 e-ink pixel sketchpad & SDK showcase (fast dirty-rect mono + gray preview + persistent KV save).",
+  "category": "game",
+  "runtime": "lua",
+  "entry": "main.lua",
+  "orientation": "portrait",
+  "pixelFormat": "mono",
+  "memoryLimitKb": 512,
+  "permissions": ["keep_awake"],
+  "inkadeMinApi": 1
+}

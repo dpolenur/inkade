@@ -1,0 +1,6 @@
+{
+  "name": "lua54",
+  "version": "5.4.7",
+  "description": "Vendored Lua 5.4.7 embeddable scripting engine for Inkade",
+  "license": "MIT"
+}

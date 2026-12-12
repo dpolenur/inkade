@@ -1,0 +1,14 @@
+{
+  "name": "InkadeRuntime",
+  "version": "0.1.0",
+  "description": "Sandboxed app runtime core (PSRAM arena, manifest/cartridge loader, sandbox FS, e-ink display pipeline, and host ABI)",
+  "dependencies": [
+    {"name": "Memory"},
+    {"name": "hal"},
+    {"name": "ZipFile"},
+    {"name": "miniz"},
+    {"name": "FsHelpers"},
+    {"name": "GfxRenderer"},
+    {"name": "Logging"}
+  ]
+}

@@ -1,5 +1,6 @@
 #include "CrossPointWebServerActivity.h"
 
+#include <AppPackage.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <FontCacheManager.h>
@@ -14,7 +15,9 @@
 #include "NetworkModeSelectionActivity.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
+#include "activities/ActivityManager.h"
 #include "activities/network/CalibreConnectActivity.h"
+#include "apps/InkadeDevBridge.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/PluginEvents.h"
@@ -123,8 +126,8 @@ void CrossPointWebServerActivity::onExit() {
   // session in place, so re-read event subscriptions here.
   pluginevents::refreshSubscriptions();
 
-  // Skip reboot if WiFi was never activated (e.g. user backed out of mode selection).
-  if (WiFi.getMode() != WIFI_MODE_NULL) {
+  // Skip reboot if WiFi was never activated or handed off to Live Dev Server.
+  if (!handedOffToLiveDev && WiFi.getMode() != WIFI_MODE_NULL) {
     if (isApMode) {
       WiFi.softAPdisconnect(true);
     } else {
@@ -400,6 +403,25 @@ void CrossPointWebServerActivity::loop() {
 
     // Handle web server requests - maximize throughput with watchdog safety
     if (webServer && webServer->isRunning()) {
+      std::string launchTarget;
+      if (InkadeDevBridge::instance().takeCommand(launchTarget) == InkadeDevBridge::PendingCommand::Launch &&
+          !launchTarget.empty()) {
+        std::string resolvedPath = launchTarget;
+        const auto apps = AppPackage::scanInstalledApps("/apps");
+        for (const auto& m : apps) {
+          if (m.id == launchTarget || m.packagePath == launchTarget) {
+            resolvedPath = m.packagePath;
+            break;
+          }
+        }
+        handedOffToLiveDev = true;
+        webServer.reset();
+        stopDnsServer();
+        InkadeDevBridge::instance().startServer(renderer, /*turnOffWifiOnStop=*/!isApMode);
+        activityManager.goToAppHost(resolvedPath, /*fromLauncher=*/true);
+        return;
+      }
+
       const unsigned long timeSinceLastHandleClient = millis() - lastHandleClientTime;
 
       // Log if there's a significant gap between handleClient calls (>100ms)

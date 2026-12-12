@@ -68,6 +68,7 @@ class CrossPointWebServer {
   bool isRunning() const { return running; }
 
   WsUploadStatus getWsUploadStatus() const;
+  void broadcastInkadeLog(const char* appId, const char* level, const char* text);
 
   // An HTTP upload holds handleClient() until its body is read, so this is polled on each chunk.
   // Returning true drops the client: the upload aborts and its partial file is removed.
@@ -215,6 +216,14 @@ class CrossPointWebServer {
   void handlePluginJobClaim();          // GET  /api/plugin-jobs/claim    -> next pending job for a plugin
   void handlePluginJobComplete();       // POST /api/plugin-jobs/complete -> executor posts the outcome
   void handlePluginJobStatus();         // GET  /api/plugin-jobs/status   -> external caller polls
+
+  // Inkade App & Live Dev Console endpoints
+  void handleInkadeAppsPage() const;
+  void handleInkadeAppsList() const;
+  void handleInkadeLogs() const;
+  void handleInkadeLaunch();
+  void handleInkadeReload();
+  void handleInkadeStop();
 
   // An outbound transfer blocks the serving task for its whole duration, so
   // the WebSocket server and discovery UDP cannot answer anyone until it

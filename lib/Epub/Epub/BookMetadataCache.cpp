@@ -253,7 +253,8 @@ bool BookMetadataCache::buildBookBin(const std::string& epubPath, const BookMeta
     }
   }
 
-  const bool isZip = !FsHelpers::hasTxtExtension(epubPath) && !FsHelpers::hasMarkdownExtension(epubPath);
+  const bool isZip = !FsHelpers::hasTxtExtension(epubPath) && !FsHelpers::hasMarkdownExtension(epubPath) &&
+                     !FsHelpers::hasFb2Extension(epubPath);
   ZipFile zip(epubPath);
   std::optional<std::deque<uint32_t>> spineSizes;
   size_t rawSize = 0;
@@ -307,6 +308,7 @@ bool BookMetadataCache::buildBookBin(const std::string& epubPath, const BookMeta
     HalFile rawFile;
     if (Storage.openFileForRead("BMC", epubPath, rawFile)) {
       rawSize = rawFile.size();
+      rawFile.close();
     }
   }
 
@@ -333,6 +335,13 @@ bool BookMetadataCache::buildBookBin(const std::string& epubPath, const BookMeta
         if (!zip.getInflatedFileSize(path.c_str(), &itemSize)) {
           LOG_ERR("BMC", "Warning: Could not get size for spine item: %s", path.c_str());
         }
+      }
+    } else {
+      const std::string cachedHtmlPath = cachePath + "/html/" + std::to_string(i) + ".html";
+      HalFile htmlFile;
+      if (Storage.openFileForRead("BMC", cachedHtmlPath, htmlFile)) {
+        itemSize = htmlFile.size();
+        htmlFile.close();
       }
     }
 

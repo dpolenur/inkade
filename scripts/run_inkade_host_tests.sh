@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD_ROOT="${INKADE_WSL_BUILD_DIR:-$HOME/build/inkade}"
+ARDUINOJSON="${INKADE_ARDUINOJSON_DIR:-$BUILD_ROOT/.pio/libdeps/x4pro/ArduinoJson/src}"
+OUT="${INKADE_HOST_TEST_OUT:-$HOME/inkade_host_test_build}"
+mkdir -p "$OUT"
+
+if [ ! -d "$ARDUINOJSON" ]; then
+  echo "[inkade-host-test] Missing ArduinoJson headers at $ARDUINOJSON" >&2
+  echo "Run 'bash \"$ROOT/scripts/wsl_build.sh\" x4pro' once first to populate .pio/libdeps." >&2
+  exit 1
+fi
+
+if [ ! -f "$OUT/lua_built.stamp" ] || [ "$ROOT/lib/lua54/luaconf.h" -nt "$OUT/lua_built.stamp" ]; then
+  echo "=== Compiling Lua 5.4.7 C sources ==="
+  for f in "$ROOT"/lib/lua54/*.c; do
+    obj="$OUT/$(basename "$f" .c).o"
+    gcc -std=gnu17 -O2 -Wall -Wextra -c "$f" -o "$obj"
+  done
+  echo "=== Compiling miniz_impl.c ==="
+  gcc -std=gnu17 -O2 -c "$ROOT/lib/miniz/src/miniz_impl.c" -o "$OUT/miniz_impl.o"
+  touch "$OUT/lua_built.stamp"
+fi
+
+echo "=== Compiling C++ InkadeRuntime + LuaAppEngine + InkadeM2Test ==="
+g++ -std=c++20 -O2 -Wall -Wextra -DINKADE_HOST_TEST \
+  -I"$ROOT/test/inkade_m2/stubs" \
+  -I"$ROOT/test/markdown_fb2/stubs" \
+  -I"$ROOT/lib/InkadeRuntime" \
+  -I"$ROOT/lib/lua54" \
+  -I"$ROOT/lib/Memory" \
+  -I"$ROOT/lib/Utf8" \
+  -I"$ROOT/lib/FsHelpers" \
+  -I"$ROOT/lib/ZipFile" \
+  -I"$ROOT/lib/miniz/src" \
+  -I"$ROOT/lib/Logging" \
+  -I"$ARDUINOJSON" \
+  "$ROOT/lib/InkadeRuntime/InkadeArena.cpp" \
+  "$ROOT/lib/InkadeRuntime/InkadeLogSink.cpp" \
+  "$ROOT/lib/InkadeRuntime/AppManifest.cpp" \
+  "$ROOT/lib/InkadeRuntime/AppPackage.cpp" \
+  "$ROOT/lib/InkadeRuntime/AppSandboxFs.cpp" \
+  "$ROOT/lib/InkadeRuntime/AppDisplayPipeline.cpp" \
+  "$ROOT/lib/Utf8/Utf8.cpp" \
+  "$ROOT/lib/FsHelpers/FsHelpers.cpp" \
+  "$ROOT/lib/ZipFile/ZipFile.cpp" \
+  "$ROOT/lib/Memory/BuildScratch.cpp" \
+  "$ROOT/lib/miniz/src/InflateStream.cpp" \
+  "$ROOT/src/apps/InkadeHostContext.cpp" \
+  "$ROOT/src/apps/lua/LuaAppEngine.cpp" \
+  "$ROOT/test/inkade_m2/HostTestGlue.cpp" \
+  "$ROOT/test/inkade_m2/InkadeM2Test.cpp" \
+  "$OUT"/*.o \
+  -o "$OUT/inkade_m2_test"
+
+echo "=== Running M2 host tests ==="
+"$OUT/inkade_m2_test"
+
+echo "=== Re-running M1 MarkdownFb2Test regression ==="
+gcc -std=gnu17 -O2 -c "$ROOT/lib/md4c/md4c.c" -o "$OUT/md4c.o"
+g++ -std=c++20 -O2 -Wall -Wextra \
+  -I"$ROOT/test/markdown_fb2/stubs" -I"$ROOT/test/inkade_m2/stubs" -I"$ROOT/lib/Serialization" \
+  -I"$ROOT/lib/Markdown" -I"$ROOT/lib/Fb2" -I"$ROOT/lib/md4c" \
+  -I"$ROOT/lib/FsHelpers" -I"$ROOT/lib/Txt" -I"$ROOT/lib/Epub" -I"$ROOT/lib/Utf8" \
+  -I"$ROOT/lib/ZipFile" -I"$ROOT/lib/Memory" -I"$ROOT/lib/Logging" -I"$ROOT/lib/AsciiText" \
+  -I"$ROOT/lib/miniz/src" -I"$ROOT/lib/InflateReader" -I"$ROOT/lib/XmlParserUtils" \
+  "$ROOT/lib/Markdown/Markdown.cpp" \
+  "$ROOT/lib/Fb2/Fb2.cpp" "$ROOT/lib/Fb2/Fb2Charset.cpp" \
+  "$ROOT/lib/FsHelpers/FsHelpers.cpp" "$ROOT/lib/Utf8/Utf8.cpp" \
+  "$ROOT/lib/ZipFile/ZipFile.cpp" "$ROOT/lib/Memory/BuildScratch.cpp" "$ROOT/lib/miniz/src/InflateStream.cpp" \
+  "$ROOT/lib/Epub/Epub/BookMetadataCache.cpp" "$ROOT/lib/Txt/Txt.cpp" "$ROOT/lib/Txt/TxtToHtml.cpp" \
+  "$ROOT/test/markdown_fb2/MarkdownFb2Test.cpp" \
+  "$OUT/md4c.o" "$OUT/miniz_impl.o" \
+  -lexpat -lz -o "$OUT/m1_test"
+"$OUT/m1_test"

@@ -10,12 +10,24 @@ namespace {
 using namespace std::string_view_literals;
 
 TEST(ReflowableBookExtension, IncludesTextFormatsAndExcludesImageBooks) {
-  for (const auto path : {"/Books/book.epub"sv, "book.TXT"sv, "book.mD"sv}) {
+  for (const auto path :
+       {"/Books/book.epub"sv, "book.TXT"sv, "book.mD"sv, "readme.markdown"sv, "novel.fb2"sv, "novel.FB2.ZIP"sv}) {
     EXPECT_TRUE(FsHelpers::hasReflowableBookExtension(path));
   }
-  for (const auto path : {"book.xtc"sv, "book.XTCH"sv, "book.bmp"sv, "book.epub.bak"sv, ""sv}) {
+  for (const auto path : {"book.xtc"sv, "book.XTCH"sv, "book.bmp"sv, "book.epub.bak"sv, "book.zip"sv, ""sv}) {
     EXPECT_FALSE(FsHelpers::hasReflowableBookExtension(path));
   }
+}
+
+TEST(Fb2ExtensionHelpers, HandlesCompoundExtensionStem) {
+  EXPECT_TRUE(FsHelpers::hasMarkdownExtension("notes.MARKDOWN"sv));
+  EXPECT_TRUE(FsHelpers::hasFb2ZipExtension("story.fb2.zip"sv));
+  EXPECT_TRUE(FsHelpers::hasFb2Extension("story.fb2"sv));
+  EXPECT_TRUE(FsHelpers::hasFb2Extension("story.FB2.Zip"sv));
+  EXPECT_FALSE(FsHelpers::hasFb2Extension("archive.zip"sv));
+  EXPECT_EQ(FsHelpers::getFileNameWithoutExtension("/Books/story.fb2.zip"sv), "story");
+  EXPECT_EQ(FsHelpers::getFileNameWithoutExtension("/Books/story.fb2"sv), "story");
+  EXPECT_EQ(FsHelpers::getFileNameWithoutExtension("/Books/.fb2.zip"sv), ".fb2.zip");
 }
 
 TEST(IsSafePathComponent, AcceptsNamesWithRepeatedDots) {

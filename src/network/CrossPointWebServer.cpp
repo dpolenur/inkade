@@ -1,6 +1,8 @@
 #include "CrossPointWebServer.h"
 
+#include <AppPackage.h>
 #include <ArduinoJson.h>
+#include <InkadeLogSink.h>
 #include <BoardConfig.h>
 #include <BookKey.h>
 #include <Crypto.h>
@@ -49,6 +51,7 @@
 #include "WifiCredentialStore.h"
 #include "WifiPowerSaveGuard.h"
 #include "activities/RenderLock.h"
+#include "apps/InkadeDevBridge.h"
 #include "html/FilesPageHtml.generated.h"
 #include "html/FontsPageHtml.generated.h"
 #include "html/HomePageHtml.generated.h"
@@ -143,6 +146,91 @@ size_t wsLastCompleteSize = 0;
 unsigned long wsLastCompleteAt = 0;
 // millis() of each client's last event, 0 for a free slot.
 uint32_t wsLastActivity[WEBSOCKETS_SERVER_CLIENT_MAX] = {};
+bool wsLogSubscribers[WEBSOCKETS_SERVER_CLIENT_MAX] = {};
+
+const char kInkadeAppsPageHtml[] = R"HTML(<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inkade Apps &amp; Live Dev Console</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#111;background:#fafafa}
+  h1{margin:0 0 6px;font-size:1.5rem}
+  .sub{color:#555;margin:0 0 18px;font-size:.92rem}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  button{padding:7px 14px;border:1px solid #222;background:#fff;border-radius:6px;cursor:pointer;font-weight:600}
+  button.pri{background:#111;color:#fff}
+  button:hover{opacity:.85}
+  .card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px 16px;margin-bottom:14px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;gap:12px}
+  .row:last-child{border-bottom:none}
+  .meta{color:#666;font-size:.84rem}
+  pre{background:#141414;color:#e6edf3;padding:12px;border-radius:8px;height:280px;overflow:auto;font-size:.82rem;line-height:1.4}
+  .badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:.75rem;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Inkade Apps &amp; Live Dev Console</h1>
+<p class="sub">Install cartridges into <code>/apps</code>, launch or hot-reload scripts, and watch live output. <a href="/">Home</a> &middot; <a href="/files">File Manager</a></p>
+<div class="bar">
+  <button class="pri" onclick="refreshAll()">Refresh</button>
+  <button onclick="apiPost('/api/inkade/reload')">Hot Reload Active</button>
+  <button onclick="apiPost('/api/inkade/stop')">Stop Active</button>
+  <label style="display:inline-flex;align-items:center;gap:6px;border:1px solid #222;padding:6px 12px;border-radius:6px;background:#fff;cursor:pointer">
+    Upload to /apps <input type="file" id="up" onchange="uploadIkd(this)" style="display:none">
+  </label>
+</div>
+<div class="card">
+  <strong>Installed Apps</strong> (<span id="status">idle</span>)
+  <div id="apps">Loading...</div>
+</div>
+<div class="card">
+  <strong>Console Output</strong>
+  <pre id="logs"></pre>
+</div>
+<script>
+let sinceSeq = 0;
+async function apiPost(url, body){
+  await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):'{}'});
+  setTimeout(refreshAll, 350);
+}
+async function refreshApps(){
+  const r = await fetch('/api/inkade/apps');
+  const d = await r.json();
+  document.getElementById('status').textContent = d.runningApp ? ('running: ' + d.runningApp) : 'idle';
+  const el = document.getElementById('apps');
+  if(!d.apps || !d.apps.length){ el.innerHTML='<p class="meta">No apps in /apps yet.</p>'; return; }
+  el.innerHTML = d.apps.map(a =>
+    `<div class="row"><div><strong>${esc(a.name)}</strong> <span class="badge">${esc(a.runtime)}</span><div class="meta">${esc(a.id)} &middot; v${esc(a.version)} &middot; ${esc(a.author)}</div></div>`+
+    `<div><button class="pri" onclick="apiPost('/api/inkade/launch',{id:'${escAttr(a.id)}'})">Launch</button></div></div>`
+  ).join('');
+}
+async function pollLogs(){
+  const r = await fetch('/api/inkade/logs?since=' + sinceSeq);
+  const d = await r.json();
+  if(d.nextSeq) sinceSeq = d.nextSeq;
+  if(d.entries && d.entries.length){
+    const pre = document.getElementById('logs');
+    for(const e of d.entries){
+      pre.textContent += `[${e.app}][${e.level}] ${e.text}\n`;
+    }
+    pre.scrollTop = pre.scrollHeight;
+  }
+}
+async function uploadIkd(inp){
+  const f = inp.files[0]; if(!f) return;
+  const fd = new FormData(); fd.append('file', f, f.name);
+  await fetch('/upload?path=/apps', {method:'POST', body:fd});
+  inp.value=''; refreshAll();
+}
+function esc(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function escAttr(s){ return String(s||'').replace(/'/g,"\\'"); }
+function refreshAll(){ refreshApps(); pollLogs(); }
+refreshAll(); setInterval(pollLogs, 1000);
+</script>
+</body>
+</html>)HTML";
 
 // A client that vanishes mid-upload (phone asleep, Wi-Fi lost) would keep its
 // slot and the upload lock until TCP gives up. Clients send START right after
@@ -361,6 +449,13 @@ class CrossPointWebServer::RouteHandler final : public RequestHandler {
         {"/api/wifi", HTTP_GET, [](S& s) { s.handleGetWifiNetworks(); }, nullptr},
         {"/api/wifi", HTTP_POST, [](S& s) { s.handlePostWifiNetwork(); }, nullptr},
         {"/api/wifi/delete", HTTP_POST, [](S& s) { s.handleDeleteWifiNetwork(); }, nullptr},
+
+        {"/apps", HTTP_GET, [](S& s) { s.handleInkadeAppsPage(); }, nullptr},
+        {"/api/inkade/apps", HTTP_GET, [](S& s) { s.handleInkadeAppsList(); }, nullptr},
+        {"/api/inkade/logs", HTTP_GET, [](S& s) { s.handleInkadeLogs(); }, nullptr},
+        {"/api/inkade/launch", HTTP_POST, [](S& s) { s.handleInkadeLaunch(); }, nullptr},
+        {"/api/inkade/reload", HTTP_POST, [](S& s) { s.handleInkadeReload(); }, nullptr},
+        {"/api/inkade/stop", HTTP_POST, [](S& s) { s.handleInkadeStop(); }, nullptr},
     };
     for (const Route& route : ROUTES) {
       if (route.method == method && uri == route.path) return &route;
@@ -460,6 +555,7 @@ void CrossPointWebServer::begin(GfxRenderer& renderer) {
   LOG_DBG("WEB", "Starting WebSocket server on port %d...", wsPort);
   wsServer.reset(new WebSocketsServer(wsPort));
   std::fill(std::begin(wsLastActivity), std::end(wsLastActivity), 0);
+  std::fill(std::begin(wsLogSubscribers), std::end(wsLogSubscribers), false);
   wsInstance = const_cast<CrossPointWebServer*>(this);
   wsServer->begin();
   wsServer->onEvent(wsEventCallback);
@@ -502,6 +598,7 @@ void CrossPointWebServer::resumeTransferServices() {
     if (ws) {
       wsServer.reset(ws);
       std::fill(std::begin(wsLastActivity), std::end(wsLastActivity), 0);
+      std::fill(std::begin(wsLogSubscribers), std::end(wsLogSubscribers), false);
       wsServer->begin();
       wsServer->onEvent(wsEventCallback);
     } else {
@@ -729,6 +826,12 @@ void CrossPointWebServer::handleStatus() const {
   doc["firmwareFamily"] = firmwareidentity::FAMILY;
   doc["pluginApi"] = firmwareidentity::PLUGIN_API_VERSION;
   doc["pluginCapabilities"] = firmwareidentity::PLUGIN_CAPABILITIES;
+  doc["fork"] = firmwareidentity::FORK_NAME;
+  doc["forkVersion"] = firmwareidentity::FORK_VERSION;
+  doc["inkadeApi"] = firmwareidentity::INKADE_API_VERSION;
+  JsonArray inkadeRuntimes = doc["inkadeRuntimes"].to<JsonArray>();
+  inkadeRuntimes.add("lua54");
+  doc["inkadeRunningApp"] = InkadeDevBridge::instance().activeAppId();
   doc["ip"] = ipAddr;
   doc["mode"] = apMode ? "AP" : "STA";
   doc["rssi"] = apMode ? 0 : WiFi.RSSI();
@@ -3075,6 +3178,7 @@ void CrossPointWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
   switch (type) {
     case WStype_DISCONNECTED:
       LOG_DBG("WS", "Client %u disconnected", num);
+      if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsLogSubscribers[num] = false;
       // Only clean up if this is the client that owns the active upload.
       // A new client may have already started a fresh upload before this
       // DISCONNECTED event fires (race condition on quick cancel + retry).
@@ -3092,6 +3196,12 @@ void CrossPointWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
       // Parse control messages
       String msg = String((char*)payload);
       LOG_DBG("WS", "Text from client %u: %s", num, msg.c_str());
+
+      if (msg == "INKADE_SUBSCRIBE_LOGS") {
+        if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsLogSubscribers[num] = true;
+        wsServer->sendTXT(num, "{\"type\":\"inkade_subscribed\"}");
+        break;
+      }
 
       if (msg.startsWith("START:")) {
         // Reject any START while an upload is already active to prevent
@@ -3529,4 +3639,93 @@ void CrossPointWebServer::handleFontDelete() {
     server->send(500, "application/json", "{\"error\":\"Delete failed\"}");
     LOG_ERR("WEB", "Failed to delete font family: %s", familyName);
   }
+}
+
+void CrossPointWebServer::broadcastInkadeLog(const char* appId, const char* level, const char* text) {
+  if (!wsServer || !running || wsUploadInProgress || !text) return;
+  JsonDocument doc;
+  doc["type"] = "inkade_log";
+  doc["app"] = appId ? appId : "app";
+  doc["level"] = level ? level : "info";
+  doc["text"] = text;
+  String json;
+  serializeJson(doc, json);
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; ++i) {
+    if (wsLogSubscribers[i] && wsServer->clientIsConnected(i)) {
+      wsServer->sendTXT(i, json);
+    }
+  }
+}
+
+void CrossPointWebServer::handleInkadeAppsPage() const {
+  server->send_P(200, "text/html", kInkadeAppsPageHtml, sizeof(kInkadeAppsPageHtml) - 1);
+}
+
+void CrossPointWebServer::handleInkadeAppsList() const {
+  const auto apps = AppPackage::scanInstalledApps("/apps");
+  JsonDocument doc;
+  doc["runningApp"] = InkadeDevBridge::instance().activeAppId();
+  JsonArray arr = doc["apps"].to<JsonArray>();
+  for (const auto& m : apps) {
+    JsonObject obj = arr.add<JsonObject>();
+    obj["id"] = m.id;
+    obj["name"] = m.name;
+    obj["version"] = m.version;
+    obj["author"] = m.author;
+    obj["category"] = m.category;
+    obj["runtime"] = m.runtimeLabel();
+    obj["packagePath"] = m.packagePath;
+  }
+  sendJson(doc);
+}
+
+void CrossPointWebServer::handleInkadeLogs() const {
+  uint32_t sinceSeq = 0;
+  if (server->hasArg("since")) {
+    sinceSeq = static_cast<uint32_t>(server->arg("since").toInt());
+  }
+  const auto entries = InkadeLogSink::instance().since(sinceSeq);
+  JsonDocument doc;
+  doc["nextSeq"] = InkadeLogSink::instance().latestSeq();
+  JsonArray arr = doc["entries"].to<JsonArray>();
+  for (const auto& e : entries) {
+    JsonObject obj = arr.add<JsonObject>();
+    obj["seq"] = e.seq;
+    obj["ts"] = e.timestampMs;
+    obj["app"] = e.appId;
+    obj["level"] = e.level;
+    obj["text"] = e.text;
+  }
+  sendJson(doc);
+}
+
+void CrossPointWebServer::handleInkadeLaunch() {
+  std::string target;
+  if (server->hasArg("id")) {
+    target = server->arg("id").c_str();
+  } else {
+    String body = server->arg("plain");
+    if (!body.isEmpty()) {
+      JsonDocument doc;
+      if (deserializeJson(doc, body) == DeserializationError::Ok && doc["id"].is<const char*>()) {
+        target = doc["id"].as<const char*>();
+      }
+    }
+  }
+  if (target.empty()) {
+    server->send(400, "application/json", "{\"error\":\"Missing id\"}");
+    return;
+  }
+  InkadeDevBridge::instance().requestLaunch(target);
+  server->send(200, "application/json", "{\"ok\":true}");
+}
+
+void CrossPointWebServer::handleInkadeReload() {
+  InkadeDevBridge::instance().requestReload();
+  server->send(200, "application/json", "{\"ok\":true}");
+}
+
+void CrossPointWebServer::handleInkadeStop() {
+  InkadeDevBridge::instance().requestStop();
+  server->send(200, "application/json", "{\"ok\":true}");
 }

@@ -16,6 +16,8 @@
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
 #include "SdCardFontSystem.h"
+#include "apps/AppHostActivity.h"
+#include "apps/AppLauncherActivity.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
 #include "browser/OpdsBookBrowserActivity.h"
@@ -323,6 +325,24 @@ void ActivityManager::goToLibrary() {
   replaceActivity(std::move(activity));
 }
 
+void ActivityManager::goToApps() {
+  auto activity = makeUniqueNoThrow<AppLauncherActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: apps launcher activity");
+    return;
+  }
+  replaceActivity(std::move(activity));
+}
+
+void ActivityManager::goToAppHost(std::string packagePath, bool fromLauncher) {
+  auto activity = makeUniqueNoThrow<AppHostActivity>(renderer, mappedInput, std::move(packagePath), fromLauncher);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: app host activity");
+    return;
+  }
+  replaceActivity(std::move(activity));
+}
+
 void ActivityManager::goToBrowser() {
   const auto& servers = OPDS_STORE.getServers();
   // Skip the server picker when there's only one server configured
@@ -340,6 +360,11 @@ void ActivityManager::goToPlugins() {
 void ActivityManager::goToReader(std::string path, const bool allowFastInitialRefresh) {
   if (path.empty()) {
     goToFileBrowser("/");
+    return;
+  }
+
+  if (FsHelpers::hasInkadeAppExtension(path)) {
+    goToAppHost(std::move(path), /*fromLauncher=*/false);
     return;
   }
 
@@ -378,6 +403,8 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::FILE_BROWSER;
     } else if (activityName == "Library") {
       initialMenuItem = HomeMenuItem::LIBRARY;
+    } else if (activityName == "AppLauncher" || activityName == "AppHost") {
+      initialMenuItem = HomeMenuItem::APPS;
     } else if (activityName == "PluginCatalog") {
       initialMenuItem = HomeMenuItem::PLUGINS;
     } else if (activityName == "OpdsBookBrowser") {

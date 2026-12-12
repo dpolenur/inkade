@@ -178,11 +178,22 @@ bool hasXtcExtension(std::string_view fileName) {
 
 bool hasTxtExtension(std::string_view fileName) { return checkFileExtension(fileName, ".txt"); }
 
-bool hasMarkdownExtension(std::string_view fileName) { return checkFileExtension(fileName, ".md"); }
+bool hasMarkdownExtension(std::string_view fileName) {
+  return checkFileExtension(fileName, ".md") || checkFileExtension(fileName, ".markdown");
+}
+
+bool hasFb2ZipExtension(std::string_view fileName) { return checkFileExtension(fileName, ".fb2.zip"); }
+
+bool hasFb2Extension(std::string_view fileName) {
+  return checkFileExtension(fileName, ".fb2") || hasFb2ZipExtension(fileName);
+}
 
 bool hasReflowableBookExtension(std::string_view fileName) {
-  return hasEpubExtension(fileName) || hasTxtExtension(fileName) || hasMarkdownExtension(fileName);
+  return hasEpubExtension(fileName) || hasTxtExtension(fileName) || hasMarkdownExtension(fileName) ||
+         hasFb2Extension(fileName);
 }
+
+bool hasInkadeAppExtension(std::string_view fileName) { return checkFileExtension(fileName, ".ikd"); }
 
 bool hasCssExtension(std::string_view fileName) { return checkFileExtension(fileName, ".css"); }
 
@@ -197,6 +208,12 @@ std::string extractFolderPath(const std::string& filePath) {
 std::string getFileNameWithoutExtension(std::string_view filePath) {
   const auto lastSlash = filePath.find_last_of("/\\");
   std::string_view filename = (lastSlash != std::string_view::npos) ? filePath.substr(lastSlash + 1) : filePath;
+  if (hasFb2ZipExtension(filename)) {
+    if (filename.length() > 8) {
+      return std::string(filename.substr(0, filename.length() - 8));
+    }
+    return std::string(filename);
+  }
   const auto lastDot = filename.find_last_of('.');
   if (lastDot != std::string_view::npos && lastDot > 0) {
     filename = filename.substr(0, lastDot);
