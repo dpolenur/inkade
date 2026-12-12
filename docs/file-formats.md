@@ -2,6 +2,8 @@
 
 Inkade uses `/.crosspoint/` for compatibility. Back it up before troubleshooting. This directory includes app data as well as generated book caches.
 
+Both Lua and Wasm apps run from folders. A single `.ikd` archive is optional. Both formats require `app.json` and the entry file it names.
+
 | Path | Contents |
 | --- | --- |
 | `/apps/<folder>/app.json` | Unpacked [cartridge manifest](inkade/APP_SDK.md) |

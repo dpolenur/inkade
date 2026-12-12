@@ -1,14 +1,20 @@
 # Inkade — App & Game Developer SDK Specification (v1.0)
 
+New to cartridges? [Build Pocket Tally as a folder](MAKE_A_CARTRIDGE.md) using two text files, or start with the [AI coding prompts](MAKE_A_CARTRIDGE.md#prompts-for-an-ai-coding-agent).
+
 **Target Devices:** All Inkade ESP32-S3 e-readers (Reference: **Xteink X4 Classic**, `480×800`, physical buttons)  
 **Runtimes:** **Lua 5.4** (`ink.*`) & **WebAssembly** (`"inkade_v1"` / `inkade_app.h`)  
-**Cartridge Format:** `/apps/<app_id>/` directory or `/apps/<app_id>.ikd` ZIP package
+**Cartridge format** — `/apps/<folder>/` or `/apps/<name>.ikd`
 
 ---
 
 ## 1. Cartridge Structure & Manifest (`app.json`)
 
-An Inkade app lives on the SD card either unpacked (ideal during development) or zipped with a `.ikd` extension:
+**Packaging is optional for both runtimes.** [The launcher](../../lib/InkadeRuntime/AppPackage.cpp) scans the immediate children of `/apps/` for app folders and `.ikd` ZIP files. It skips standalone `.lua` and `.wasm` files.
+
+For a folder, place `app.json` directly inside the app directory. For an archive, put it at the ZIP root. The loader also accepts a single enclosing directory in a ZIP. In either format, `entry` is relative to the manifest. Include the selected runtime’s entry file and all assets it uses.
+
+Keep the manifest `id` unchanged when moving between formats to reuse private saves. Install one copy to avoid duplicate launcher entries.
 
 ```text
 /apps/counter/          (or /apps/counter.ikd)

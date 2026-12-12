@@ -11,7 +11,15 @@ Copy the six English-language [cartridges in apps](apps) to `/apps/` on the SD c
 | Sudoku Six | Fill each row, column and 3-by-2 box with 1 through 6. Confirm edits a white square. Cycle through Clear, 1–6 and Hint, then Confirm to apply. Back cancels an edit. Complete a puzzle and press Confirm for the next one. |
 | Weather Desk | Left and Right select a preset city. Confirm connects through saved Wi-Fi and fetches temperature and wind from [Open-Meteo](https://open-meteo.com/). The app releases its connection after each attempt. It can reuse a connected developer server’s Wi-Fi. In access-point mode it stays offline and leaves the server running. |
 
-The flashcard scheduler counts reviews, so the device can stay offline without a synchronized clock. Known doubles the interval up to 128 reviews. Again resets it to one. The app stores progress in its private key-value store. To make a deck, edit [deck.csv](cards/deck.csv) and rebuild. Use the `front,back` header, one UTF-8 pair per line, up to 64 pairs and 128 bytes per field. Quote fields containing commas and double embedded quotes. A changed deck starts a new schedule.
+The flashcard scheduler counts reviews, so the device can stay offline without a synchronized clock. Known doubles the interval up to 128 reviews. Again resets it to one. The app stores progress in its private key-value store. For an `.ikd` distribution, edit [deck.csv](cards/deck.csv) and rebuild the package. Use the `front,back` header, one UTF-8 pair per line, up to 64 pairs and 128 bytes per field. Quote fields containing commas and double embedded quotes. A changed deck starts a new schedule.
+
+To make a new app, follow [Make your first Inkade cartridge](../../docs/inkade/MAKE_A_CARTRIDGE.md). The commands below rebuild the six starter cartridges.
+
+## Run from a folder
+
+The packaged files above are ready to use. You can also run the starter apps as editable folders without creating an `.ikd`. For example, copy [the Flashcards folder](cards/) to `/apps/cards/` and copy [paper.lua](paper.lua) into that same folder. It should contain `app.json`, `main.lua`, `deck.csv` and `paper.lua`. Edit the CSV and relaunch to use a new deck without rebuilding. Changing the deck resets the review schedule.
+
+All five Lua starters use `paper.lua`. Sudoku Six needs its compiled `main.wasm` beside `app.json`. You can extract those files from its `.ikd` with a ZIP tool. Keep only one installed copy per app ID.
 
 ## Build and verify
 

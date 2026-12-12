@@ -26,7 +26,7 @@ Inkade renders **rich Markdown** natively with custom fonts, hyphenation, and cr
 
 ## Try the starter pack
 
-Copy the six Inkade cartridge files to `/apps/` on the SD card. Open **Apps & Games** and choose a cartridge. Hold Back for 1.5 seconds to open the system menu.
+Copy a starter `.ikd` file into `/apps/` on the SD card, or run an editable app folder directly. For example, put `app.json` and `main.lua` in `/apps/my_game/`. The launcher needs the manifest. Packaging is optional. Open **Apps & Games** and choose a cartridge. Hold Back for 1.5 seconds to open the system menu.
 
 In Quick-Jot, press Confirm to type, accept the keyboard, then press Right to export. Approve the save and open the result in **Browse Files → notes**.
 

@@ -2,7 +2,12 @@
 
 ### An app does not appear
 
-Open **Apps & Games**, hold Confirm and choose **Refresh List**. Check that a folder has `app.json` directly inside it, or that a ZIP has the extension `.ikd` and its manifest at the root. Compare the layout with the [starter pack](../cartridges/m4/README.md).
+A loose `/apps/main.lua` or `/apps/main.wasm` will not appear. You can fix this without making an `.ikd`.
+
+1. Create an app folder such as `/apps/my_game/` and put `app.json` directly inside it.
+2. Check that the manifest’s `entry` matches the filename and capitalization of your script or Wasm module. See the [two-file example](inkade/MAKE_A_CARTRIDGE.md).
+3. For a packaged app, check that the file ends in `.ikd` (watch for a hidden `.zip` extension) and contains the manifest and entry file.
+4. Open **Apps & Games**, hold Confirm and choose **Refresh List**.
 
 ### An app freezes or reports a fault
 

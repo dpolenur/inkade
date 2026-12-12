@@ -112,9 +112,18 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 ### Apps and games
 
-1. Copy the individual [starter cartridges](cartridges/m4/apps/) to `/apps/` at the SD card root. For an unpacked app, put `app.json` and its entry file directly inside one app folder.
+**You can run an app directly from a folder.** Packaging it as an `.ikd` is optional. Both formats work for Lua and WebAssembly.
+
+| Format | Where to put it on the SD card |
+| --- | --- |
+| Editable folder | Copy the whole folder to `/apps/my_game/`. It should contain `app.json`, the entry file it names (usually `main.lua` or `main.wasm`) and any assets. |
+| Single file | Copy `my_game.ikd` or any [starter cartridge](cartridges/m4/apps/) directly into `/apps/`. Leave the archive intact. |
+
+1. Choose one format per app. The launcher requires `app.json` in both formats. A loose `.lua` or `.wasm` file in `/apps/` will not appear.
 2. On Home, open **Apps & Games**. Highlight an app and hold Confirm to inspect its permissions or refresh the list. A short Confirm launches it.
 3. Use the side rocker for Up and Down. Use the front buttons for Left, Right, Confirm and Back. Hold Back for 1.5 seconds to open **Inkade System**. Release Back and choose Resume App, Full Clean Refresh, Save Screenshot, Restart App or Quit to Launcher.
+
+To edit a Lua folder app, exit it, update `main.lua` and relaunch. If you switch formats, keep the same `id` in `app.json` to reuse the app’s saves. See [Make your first cartridge](docs/inkade/MAKE_A_CARTRIDGE.md) for a working example.
 
 The [cartridge guide](cartridges/m4/README.md) covers Mine Atlas, Fold 2048, Sudoku Six, Quick-Jot, Flashcards and Weather Desk. Weather Desk connects when you request a reading. Flashcards works offline. App data lives in `/.crosspoint/appdata/<id>/`. **Clear App Data** discards private saves, including drafts and review schedules.
 

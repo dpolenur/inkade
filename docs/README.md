@@ -10,6 +10,7 @@
 
 ## Building and extending Inkade
 
+- [Make your first cartridge](inkade/MAKE_A_CARTRIDGE.md) and [prompts for an AI coding agent](inkade/MAKE_A_CARTRIDGE.md#prompts-for-an-ai-coding-agent)
 - [Contributor guide](contributing/README.md), [build setup](contributing/getting-started.md) and [emulators](inkade/EMULATORS.md)
 - [App SDK](inkade/APP_SDK.md), [technical architecture](inkade/ARCHITECTURE.md), [requirements](inkade/REQUIREMENTS.md) and [roadmap](inkade/ROADMAP.md)
 - [Activity lifecycle](activity-manager.md), [touch and buttons](contributing/touch-and-ui.md), [translations](i18n.md) and [translator credits](translators.md)
