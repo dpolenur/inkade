@@ -171,6 +171,13 @@ void ActivityManager::loop() {
         !bleturner::beforeScreenChange(0, pendingActivity && pendingActivity->isReaderActivity())) {
       return;
     }
+    // Outgoing guests can call display or storage services during shutdown.
+    const bool replacing =
+        pendingActivity && (pendingAction == PendingAction::Replace || pendingAction == PendingAction::ReplaceForSleep);
+    if (currentActivity && (pendingAction == PendingAction::Pop || replacing)) currentActivity->prepareToExit();
+    if (replacing) {
+      for (auto it = stackActivities.rbegin(); it != stackActivities.rend(); ++it) (*it)->prepareToExit();
+    }
     if (pendingAction == PendingAction::Pop) {
       RenderLock lock;
 

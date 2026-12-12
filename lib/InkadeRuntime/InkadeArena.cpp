@@ -288,7 +288,7 @@ void* InkadeArena::realloc(void* ptr, size_t newSize) {
     free(ptr);
     return nullptr;
   }
-  if (!slab_) return nullptr;
+  if (!slab_ || newSize > capacity_) return nullptr;
 
   auto* addr = static_cast<uint8_t*>(ptr);
   if (addr < slab_ + kHeaderSize || addr >= slab_ + capacity_) return nullptr;

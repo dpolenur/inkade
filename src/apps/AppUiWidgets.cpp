@@ -220,11 +220,12 @@ void AppUiWidgets::showToast(const char* message, uint32_t durationMs) {
 }
 
 void AppUiWidgets::tickToast(uint32_t nowMs) {
-  if (toastActive_ && nowMs >= toastExpiresAtMs_) {
+  if (toastActive_ && static_cast<int32_t>(nowMs - toastExpiresAtMs_) >= 0) {
     toastActive_ = false;
     display_.clearToastOverlay();
     if (display_.isInitialized()) {
-      display_.markAllDirty();
+      RenderLock lock;
+      display_.repaintFrontBuffer(renderer_, AppDisplayPipeline::RefreshHint::FastMono);
     }
   }
 }

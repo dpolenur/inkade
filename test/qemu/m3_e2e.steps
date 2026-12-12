@@ -1,0 +1,61 @@
+# Inject the game and trap folders produced by test/inkade_m3/build_guests.sh.
+ready
+touch:200,490
+wait-screen
+heap:launcher
+touch:200,140
+wait-log:Target Tiles ready
+wait-screen
+shot:m3_game
+heap:game_running
+press:down
+wait-log:Target Tiles input
+wait-screen
+shot:m3_move
+press:home
+wait-screen
+touch:240,490
+wait-log:Target Tiles exit
+wait-screen
+heap:after_game
+touch:200,210
+wait-log:out of bounds
+wait-screen
+shot:m3_fault
+touch:100,700
+wait-screen
+heap:after_fault
+
+# Fill the 64-entry device log before comparing equal launcher states.
+repeat:25
+touch:200,140
+wait-log:Target Tiles ready
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Target Tiles exit
+wait-screen
+end
+heap:warm_launcher
+repeat:50
+touch:200,140
+wait-log:Target Tiles ready
+wait-screen
+press:home
+wait-screen
+touch:240,490
+wait-log:Target Tiles exit
+wait-screen
+end
+heap:after_50
+
+# A second Home gesture replaces the host while its escape overlay is open.
+touch:200,140
+wait-log:Target Tiles ready
+wait-screen
+press:home
+wait-screen
+press:home
+wait-log:Target Tiles exit
+wait-screen

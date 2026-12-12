@@ -831,6 +831,7 @@ void CrossPointWebServer::handleStatus() const {
   doc["inkadeApi"] = firmwareidentity::INKADE_API_VERSION;
   JsonArray inkadeRuntimes = doc["inkadeRuntimes"].to<JsonArray>();
   inkadeRuntimes.add("lua54");
+  inkadeRuntimes.add("wasm");
   doc["inkadeRunningApp"] = InkadeDevBridge::instance().activeAppId();
   doc["ip"] = ipAddr;
   doc["mode"] = apMode ? "AP" : "STA";

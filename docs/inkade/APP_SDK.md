@@ -49,7 +49,7 @@ An Inkade app lives on the SD card either unpacked (ideal during development) or
 | `entry` | Yes | Relative path to `.lua` or `.wasm` entry file |
 | `orientation` | No | `"portrait"` \| `"landscape"` \| `"any"` (default `"portrait"`) |
 | `pixelFormat` | No | `"mono"` (1-bpp, fastest `FAST_MONO`) or `"gray4"` (4-bpp 16-level gray) |
-| `memoryLimitKb` | No | PSRAM arena cap (`256`–`4096`, default `2048`) |
+| `memoryLimitKb` | No | PSRAM arena cap (`256`–`4096`, default `2048` for Lua and `4096` for Wasm) |
 | `permissions` | No | Opt-in array: `"network"`, `"storage_read"`, `"storage_write"`, `"ble_hid"`, `"imu"`, `"keep_awake"` |
 
 ---
@@ -70,9 +70,8 @@ Inkade inherits **CrossPoint Reader's exact `MappedInputManager` button layout**
 | `"back"` | `INK_BTN_BACK` | `Button::Back` | Bottom Back Key (**Hold 1.5s = System Escape Overlay**) |
 | `"page_prev"` | `INK_BTN_PAGE_PREV` | `Button::PageBack` | Side Rocker Up / Prev |
 | `"page_next"` | `INK_BTN_PAGE_NEXT` | `Button::PageForward` | Side Rocker Down / Next |
-| `"power"` | `INK_BTN_POWER` | `Button::Power` | Power Short-Click (if not bound to sleep) |
 
-> **System Escape Chord:** Long-pressing `Back` (`1500 ms` by default) is intercepted by the firmware before the app sees it and opens the **System Escape Overlay** (*Resume*, *Full Clean Refresh*, *Controls*, *Screenshot*, *Quit App*).
+> **System Escape Overlay.** Holding Back for 1500 ms opens the firmware overlay. A guest sees the initial press. Handle short Back actions on release so the hold can reach the overlay. Releasing the held button leaves the overlay open. It offers Resume, Full Clean Refresh, Save Screenshot, Restart App and Quit.
 
 ---
 
@@ -206,6 +205,8 @@ void     ink_gfx_blit_fb(const uint8_t* pixels, uint32_t w, uint32_t h, uint32_t
 uint32_t ink_input_pressed_mask(void);
 uint32_t ink_sys_millis(void);
 void     ink_sys_log(const char* msg, uint32_t len);
+void     ink_sys_exit(void);
+void     ink_ui_toast(const char* msg, uint32_t ms);
 
 // Sandboxed Storage & Opt-In Network
 int32_t  ink_kv_get(const char* key, char* out_buf, uint32_t out_cap);
@@ -214,26 +215,49 @@ int32_t  ink_net_connect(void);
 int32_t  ink_net_http_get(const char* url, char* resp_buf, uint32_t resp_cap);
 ```
 
-### 4.3 Zero-ESP-IDF Build Commands
+### 4.3 Building a cartridge
 
-Developers only need standard LLVM/Rust/Zig toolchains:
+Each starter has an `app.json`. From the repository root, build its
+`main.wasm`, then copy both files into one directory under `/apps/`. A ZIP
+with those two files at its root and the extension `.ikd` also works.
 
-* **C / C++ (Clang / WASI-less freestanding):**
-  ```bash
-  clang --target=wasm32 -O3 -nostdlib \
-    -Wl,--no-entry -Wl,--allow-undefined \
-    -Wl,--export=ink_init -Wl,--export=ink_update \
-    -Wl,--export=ink_draw -Wl,--export=ink_on_button \
-    -o main.wasm main.c
-  ```
-* **Rust:**
-  ```bash
-  cargo build --target wasm32-unknown-unknown --release
-  ```
-* **Zig:**
-  ```bash
-  zig build-exe main.zig -target wasm32-freestanding -O ReleaseSmall -fno-entry --export=ink_init --export=ink_update --export=ink_draw --export=ink_on_button
-  ```
+```sh
+clang --target=wasm32 -mcpu=mvp -mbulk-memory -msign-ext -Os -nostdlib \
+  -Wl,--no-entry -Isdk/c examples/wasm/c/main.c -o examples/wasm/c/main.wasm
+
+rustup target add wasm32-unknown-unknown
+rustc --target wasm32-unknown-unknown --edition 2021 --crate-type=cdylib \
+  -C opt-level=s -C panic=abort -C target-cpu=mvp \
+  examples/wasm/rust/main.rs -o examples/wasm/rust/main.wasm
+
+zig build-exe examples/wasm/zig/main.zig -target wasm32-freestanding -mcpu=mvp \
+  -O ReleaseSmall -fno-entry --export=ink_init --export=ink_update \
+  --export=ink_draw --export=ink_on_button -femit-bin=examples/wasm/zig/main.wasm
+```
+
+### 4.4 Interpreter limits and callbacks
+
+The Fast Interpreter accepts wasm32 MVP, sign-extension and bulk-memory
+instructions. The only import namespace is `inkade_v1`. The complete guest
+declarations and numeric constants are in `sdk/c/inkade_app.h`. Its export
+annotations also preserve C linkage when the header is used from C++.
+
+The default Wasm arena is 4096 KiB. The entry file (up to 2 MiB), decoded
+module, 16 KiB execution stack and linear memory share this slab. The linear
+memory limit is 64 pages of 64 KiB. Growth also requires enough free space in
+the arena. A failed `memory.grow` returns -1. Each entry into the interpreter,
+including module startup and exit, has a budget of 250,000 interpreter
+instructions and a three-second watchdog. Blocking host network time is excluded.
+Return to the firmware between units of work.
+
+The host calls `ink_draw` on launch and after `ink_disp_request_update`.
+It flushes after the callback returns. Text uses the nearest built-in size
+tier. Framebuffer blits accept packed 1-, 4- and 8-bit rows up to the logical
+screen size. `ink_sys_log` copies up to 191 bytes per message.
+`ink_net_http_get` requires the network permission and a response capacity
+between 2 and 8192 bytes. A guest trap, invalid guest buffer, incompatible
+export or failed instantiation opens the existing app fault screen. Use
+Confirm to reload or Back to return to the Apps launcher or the originating file browser. If shutdown traps during system sleep, the host logs the fault and proceeds to sleep.
 
 ---
 

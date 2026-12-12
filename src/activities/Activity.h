@@ -29,6 +29,8 @@ class Activity {
       : name(std::move(name)), renderer(renderer), mappedInput(mappedInput) {}
   virtual ~Activity() = default;
   virtual void onEnter();
+  // Called on the main loop before onExit acquires the render lock.
+  virtual void prepareToExit() {}
   virtual void onExit();
   // Last chance to queue activity-owned state before sleep events are drained.
   virtual void prepareForSleep() {}

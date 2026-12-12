@@ -1,0 +1,23 @@
+{
+  "name": "wamr",
+  "version": "2.4.6",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "build": {
+    "srcDir": ".",
+    "includeDir": ".",
+    "flags": [
+      "-fno-strict-aliasing",
+      "-I.",
+      "-Icore/iwasm/include",
+      "-Icore/iwasm/common",
+      "-Icore/iwasm/interpreter",
+      "-Icore/shared/platform/include",
+      "-Icore/shared/utils",
+      "-Icore/shared/mem-alloc"
+    ],
+    "srcFilter": [
+      "+<**/*.c>",
+      "+<invoke.S>"
+    ]
+  }
+}

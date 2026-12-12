@@ -15,14 +15,14 @@
 #include "InkadeHostContext.h"
 #include "activities/Activity.h"
 
-class LuaAppEngine;
+class AppEngine;
 
 /**
  * Foreground activity hosting a sandboxed Inkade app/game lifecycle.
  *
  * Manages PSRAM arena allocation, orientation lock/restore, keep-awake policy,
  * unmaskable 1500 ms Back System Escape Overlay, RTC crash-loop guard, and
- * non-crashing fault screen with Lua stack traceback.
+ * non-crashing fault screen with guest trap details.
  */
 class AppHostActivity final : public Activity {
  public:
@@ -31,6 +31,7 @@ class AppHostActivity final : public Activity {
   ~AppHostActivity() override;
 
   void onEnter() override;
+  void prepareToExit() override { finishApp(); }
   void onExit() override;
   void loop() override;
   void render(RenderLock&&) override;
@@ -55,7 +56,7 @@ class AppHostActivity final : public Activity {
   AppNetClient netClient_;
   std::unique_ptr<AppUiWidgets> uiWidgets_;
   InkadeAppContext hostCtx_;
-  std::unique_ptr<LuaAppEngine> luaEngine_;
+  std::unique_ptr<AppEngine> engine_;
 
   std::string faultTitle_;
   std::string faultDetail_;
@@ -65,7 +66,9 @@ class AppHostActivity final : public Activity {
   bool faultNeedsRender_ = false;
 
   bool launchApp();
+  bool finishApp();
   void teardownApp();
+  void enterAppFault(const std::string& detail);
   void enterFault(const std::string& title, const std::string& detail);
   void openEscapeOverlay();
   void exitToCaller();

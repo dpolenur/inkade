@@ -151,10 +151,11 @@ bool parseAppManifestJson(std::string_view jsonText, AppManifest& outManifest, s
     parsed.pixelFormat = AppPixelFormat::Mono;
   }
 
-  const int memKb = doc["memoryLimitKb"] | static_cast<int>(AppManifest::kDefaultMemoryKb);
-  parsed.memoryLimitKb =
-      static_cast<uint16_t>(std::clamp(memKb, static_cast<int>(AppManifest::kMinMemoryKb),
-                                       static_cast<int>(AppManifest::kMaxMemoryKb)));
+  const int memKb =
+      doc["memoryLimitKb"] |
+      static_cast<int>(runtime == AppRuntime::Wasm ? AppManifest::kMaxMemoryKb : AppManifest::kDefaultMemoryKb);
+  parsed.memoryLimitKb = static_cast<uint16_t>(
+      std::clamp(memKb, static_cast<int>(AppManifest::kMinMemoryKb), static_cast<int>(AppManifest::kMaxMemoryKb)));
 
   uint32_t perms = INK_PERM_NONE;
   if (doc["permissions"].is<JsonArrayConst>()) {

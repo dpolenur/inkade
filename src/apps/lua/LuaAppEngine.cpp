@@ -1227,3 +1227,19 @@ bool LuaAppEngine::stepFrame(uint32_t dtMs, std::string& outFault) {
   }
   return true;
 }
+
+bool LuaAppEngine::button(InkButton btn, bool pressed, bool repeat, std::string& fault) {
+  const char* name = AppInputState::buttonName(btn);
+  return pressed ? callButtonDown(name, repeat, fault) : callButtonUp(name, fault);
+}
+bool LuaAppEngine::touch(AppTouch event, int x, int y, std::string& fault) {
+  switch (event) {
+    case AppTouch::Down:
+      return callTouchDown(x, y, fault);
+    case AppTouch::Up:
+      return callTouchUp(x, y, fault);
+    case AppTouch::Tap:
+      return callTouchTap(x, y, fault);
+  }
+  return true;
+}

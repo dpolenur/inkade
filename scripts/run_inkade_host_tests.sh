@@ -25,32 +25,34 @@ if [ ! -f "$OUT/lua_built.stamp" ] || [ "$ROOT/lib/lua54/luaconf.h" -nt "$OUT/lu
 fi
 
 echo "=== Compiling C++ InkadeRuntime + LuaAppEngine + InkadeM2Test ==="
-g++ -std=c++20 -O2 -Wall -Wextra -DINKADE_HOST_TEST \
-  -I"$ROOT/test/inkade_m2/stubs" \
-  -I"$ROOT/test/markdown_fb2/stubs" \
-  -I"$ROOT/lib/InkadeRuntime" \
-  -I"$ROOT/lib/lua54" \
-  -I"$ROOT/lib/Memory" \
-  -I"$ROOT/lib/Utf8" \
-  -I"$ROOT/lib/FsHelpers" \
-  -I"$ROOT/lib/ZipFile" \
-  -I"$ROOT/lib/miniz/src" \
-  -I"$ROOT/lib/Logging" \
-  -I"$ARDUINOJSON" \
-  "$ROOT/lib/InkadeRuntime/InkadeArena.cpp" \
-  "$ROOT/lib/InkadeRuntime/InkadeLogSink.cpp" \
-  "$ROOT/lib/InkadeRuntime/AppManifest.cpp" \
-  "$ROOT/lib/InkadeRuntime/AppPackage.cpp" \
-  "$ROOT/lib/InkadeRuntime/AppSandboxFs.cpp" \
-  "$ROOT/lib/InkadeRuntime/AppDisplayPipeline.cpp" \
-  "$ROOT/lib/Utf8/Utf8.cpp" \
-  "$ROOT/lib/FsHelpers/FsHelpers.cpp" \
-  "$ROOT/lib/ZipFile/ZipFile.cpp" \
-  "$ROOT/lib/Memory/BuildScratch.cpp" \
-  "$ROOT/lib/miniz/src/InflateStream.cpp" \
-  "$ROOT/src/apps/InkadeHostContext.cpp" \
+common=(-std=c++20 -O2 -Wall -Wextra -DINKADE_HOST_TEST
+  -I"$ROOT/test/inkade_m2/stubs"
+  -I"$ROOT/test/markdown_fb2/stubs"
+  -I"$ROOT/lib/InkadeRuntime"
+  -I"$ROOT/lib/lua54"
+  -I"$ROOT/lib/Memory"
+  -I"$ROOT/lib/Utf8"
+  -I"$ROOT/lib/FsHelpers"
+  -I"$ROOT/lib/ZipFile"
+  -I"$ROOT/lib/miniz/src"
+  -I"$ROOT/lib/Logging"
+  -I"$ARDUINOJSON"
+  "$ROOT/lib/InkadeRuntime/InkadeArena.cpp"
+  "$ROOT/lib/InkadeRuntime/InkadeLogSink.cpp"
+  "$ROOT/lib/InkadeRuntime/AppManifest.cpp"
+  "$ROOT/lib/InkadeRuntime/AppPackage.cpp"
+  "$ROOT/lib/InkadeRuntime/AppSandboxFs.cpp"
+  "$ROOT/lib/InkadeRuntime/AppDisplayPipeline.cpp"
+  "$ROOT/lib/Utf8/Utf8.cpp"
+  "$ROOT/lib/FsHelpers/FsHelpers.cpp"
+  "$ROOT/lib/ZipFile/ZipFile.cpp"
+  "$ROOT/lib/Memory/BuildScratch.cpp"
+  "$ROOT/lib/miniz/src/InflateStream.cpp"
+  "$ROOT/src/apps/InkadeHostContext.cpp"
+  "$ROOT/test/inkade_m2/HostTestGlue.cpp"
+)
+g++ "${common[@]}" \
   "$ROOT/src/apps/lua/LuaAppEngine.cpp" \
-  "$ROOT/test/inkade_m2/HostTestGlue.cpp" \
   "$ROOT/test/inkade_m2/InkadeM2Test.cpp" \
   "$OUT"/*.o \
   -o "$OUT/inkade_m2_test"
@@ -75,3 +77,20 @@ g++ -std=c++20 -O2 -Wall -Wextra \
   "$OUT/md4c.o" "$OUT/miniz_impl.o" \
   -lexpat -lz -o "$OUT/m1_test"
 "$OUT/m1_test"
+
+echo "=== Building WAMR and running M3 guest tests ==="
+# CMake caches absolute sources. Both the Windows mount and the ext4 mirror can run this suite.
+wamr_build="$OUT/wamr-$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
+cmake -S "$ROOT/lib/wamr" -B "$wamr_build" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$wamr_build" --parallel
+fixture=$(mktemp -d "$OUT/m3.XXXXXX")
+trap 'rm -rf -- "$fixture"' EXIT
+bash "$ROOT/test/inkade_m3/build_guests.sh" "$fixture/apps"
+mkdir -p "$fixture/i18n"
+python3 "$ROOT/scripts/gen_i18n.py" "$ROOT/lib/I18n/translations" "$fixture/i18n" --builtin-langs en --strip-unused --src-dirs "$ROOT/src/apps/wasm"
+cp "$ROOT/lib/I18n/I18n.h" "$ROOT/lib/I18n/I18n.cpp" "$fixture/i18n/"
+g++ "${common[@]}" -I"$fixture/i18n" "$fixture/i18n/I18n.cpp" "$fixture/i18n/I18nStrings.cpp" -I"$ROOT/lib/wamr" -ffunction-sections -fdata-sections \
+  "$ROOT/src/apps/wasm/WasmAppRuntime.cpp" "$ROOT/src/apps/wasm/WasmImports.cpp" \
+  "$ROOT/test/inkade_m3/WasmTest.cpp" "$OUT/miniz_impl.o" "$wamr_build/libwamr.a" \
+  -Wl,--gc-sections -o "$OUT/inkade_m3_test"
+"$OUT/inkade_m3_test" "$fixture"

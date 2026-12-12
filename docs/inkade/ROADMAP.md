@@ -66,16 +66,38 @@
 
 ---
 
-## Milestone 3 (M3): WebAssembly (`.wasm`) Binary Runtime via WAMR
+## Milestone 3 (M3) — WAMR WebAssembly runtime
 
-**Goal:** Enable portable, crash-isolated C/C++/Rust/Zig binary apps using the same `InkadeHostAPI_v1`.
+**Implemented and verified on host and emulators, December 11, 2026. The physical X4 Classic verification gate is open.**
 
-* **Files to Add / Modify:**
-  * `lib/wamr/` — Vendor WAMR Fast Interpreter (`BUILD_TARGET_XTENSA`, PSRAM allocator hooks).
-  * `src/apps/wasm/` — `WasmAppRuntime` binding `"inkade_v1"` imports to `InkadeHostAPI_v1`, linear-memory bounds validation on pointer parameters (`wasm_runtime_validate_app_addr`), and clean trap reporting UI.
-  * `sdk/c/inkade_app.h` & `examples/` — Single-header C/C++ WASM SDK + Clang/Rust/Zig starter templates.
-* **Verification Gate:**
-  * Execute a C/Rust `.wasm` game + deliberate null-deref/OOB trap test on X4 Classic, confirming trap dialog displays cleanly with zero device reboot and zero PSRAM leak across 50 launch/exit cycles.
+The Apps launcher and file browser run wasm32 cartridges from folders and zipped `.ikd` files. One foreground WAMR 2.4.6 Fast Interpreter uses the same host services as Lua. Its default 4 MiB PSRAM arena holds the module, interpreter stack and guest linear memory. A guest can grow its memory only while space remains in that arena. The host checks guest buffers, limits each callback to 250,000 interpreter instructions and enforces a three-second watchdog excluding time spent in blocking network calls.
+
+- **Implementation.** `lib/wamr/` contains the pinned interpreter and platform port. `src/apps/wasm/` binds the `inkade_v1` imports, manages guest callbacks and reports traps. `AppHostActivity` owns runtime selection and teardown. On ordinary exit the host calls optional `ink_exit` before releasing host services. A fault releases the VM and presents the callback and available guest stack on the recovery screen.
+- **Cartridge SDK.** `sdk/c/inkade_app.h` supports C and C++. `examples/wasm/` contains Target Tiles in C and freestanding Rust and Zig starters. [APP_SDK.md](APP_SDK.md#43-building-a-cartridge) gives the build commands.
+- **Host verification.** `bash scripts/run_inkade_host_tests.sh` passed the M1, M2 and M3 suites. M3 alternates a folder and a zipped cartridge for 50 cycles, checks that the arena fully coalesces after each exit, and tests memory growth, import and export validation, execution limits, traps and recovery. The general `bash scripts/wsl_build.sh test` run also passed, including all 1,245 CTest cases.
+- **Classic simulator.** `bash scripts/wsl_build.sh sim-build` passed. The button-only regression in `test/inkade_m3/classic_buttons.py` verified that holding Back opens the escape overlay, releasing it leaves Resume selected, and short Back from the game returns to Apps.
+- **Firmware builds.** `bash scripts/wsl_build.sh x4c` and `bash scripts/wsl_build.sh x4pro` passed. On x4c, M3 adds 2,136 bytes of static RAM and 90,504 bytes of flash over M2.
+
+| Target | Static RAM (bytes) | Flash used (bytes) | Firmware binary (bytes) |
+| --- | ---: | ---: | ---: |
+| x4c | 115,796 | 5,723,387 | 5,728,656 |
+| x4pro | 115,940 | 5,744,610 | 5,749,872 |
+
+**eink-qemu on x4pro.** All 636 steps in `test/qemu/m3_e2e.steps` passed with one boot. Target Tiles launched, handled input and exited. The deliberate out-of-bounds cartridge displayed `ink_init` and the WAMR trap, then returned to Apps. A second Home press from the escape overlay also ran the guest exit callback and returned to Home. The Rust and Zig starters ran in a separate emulator smoke test.
+
+| Launcher or guest state | Free PSRAM (bytes) | Largest free block (bytes) |
+| --- | ---: | ---: |
+| Before first launch | 7,567,504 | 7,567,504 |
+| Target Tiles running | 2,857,092 | 2,857,092 |
+| First exit and trap recovery | 7,567,504 | 7,567,504 |
+| After warming the 64-entry device log | 7,561,736 | 4,710,408 |
+| After 50 more launch/exit cycles | 7,561,736 | 4,710,408 |
+
+The persistent app log retained 5,768 bytes from the cold baseline. Across the 50 measured warm cycles, both free PSRAM and the largest free block stayed constant, and the heap inspector reported zero corrupt blocks.
+
+To reproduce, run `bash test/inkade_m3/build_guests.sh <output>` in WSL. Pass the generated `game` and `trap` folders to `eink-qemu run` using a separate `--put <folder>=/apps` for each, along with `--machine x4pro --turbo --script test/qemu/m3_e2e.steps .pio/build/x4pro`. For the Classic button test, pass the simulator executable and the generated game folder to `python3 test/inkade_m3/classic_buttons.py`.
+
+**Physical X4 Classic gate.** Flash the x4c image and copy the two generated folders to `/apps/`. Play Target Tiles, check short and held Back, open the trap and return to Apps. Repeat 50 launch/exit cycles and compare the warmed launcher heap. The expected result is a readable fault, no reboot and stable free PSRAM.
 
 ---
 

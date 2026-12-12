@@ -3,11 +3,13 @@
 #include <Arduino.h>
 #include <FsHelpers.h>
 #include <HalDisplay.h>
+#include <I18n.h>
 #include <InkadeLogSink.h>
 #include <Logging.h>
 
 #include <algorithm>
 #include <cstring>
+#include <new>
 
 #include "AppCrashGuard.h"
 #include "InkadeDevBridge.h"
@@ -18,6 +20,7 @@
 #include "fontIds.h"
 #include "lua/LuaAppEngine.h"
 #include "util/ScreenshotUtil.h"
+#include "wasm/WasmAppRuntime.h"
 
 namespace {
 constexpr uint32_t kMinFrameStepMs = 16;
@@ -50,7 +53,6 @@ void AppHostActivity::onEnter() {
 
 void AppHostActivity::onExit() {
   // ActivityManager::exitActivity() already holds the (non-recursive) render lock here.
-  // Null the renderer so any Lua ink.exit() display calls skip RenderLock/panel I/O.
   hostCtx_.renderer = nullptr;
   teardownApp();
   AppCrashGuard::disarm();
@@ -76,6 +78,7 @@ void AppHostActivity::applyManifestOrientation() {
 }
 
 bool AppHostActivity::launchApp() {
+  if (!finishApp()) return false;
   teardownApp();
   state_ = State::Running;
   faultTitle_.clear();
@@ -93,12 +96,6 @@ bool AppHostActivity::launchApp() {
   InkadeDevBridge::instance().setActiveApp(manifest.id, packagePath_);
   InkadeLogSink::instance().push(manifest.id.c_str(), "info", millis(),
                                  ("Starting " + manifest.name + " v" + manifest.version).c_str());
-
-  if (manifest.runtime == AppRuntime::Wasm) {
-    enterFault("WASM Not Yet Enabled",
-               "WebAssembly (.wasm) apps arrive in Inkade Milestone 3 (M3). Only Lua (.lua) apps are supported in M2.");
-    return false;
-  }
 
   applyManifestOrientation();
 
@@ -134,10 +131,18 @@ bool AppHostActivity::launchApp() {
   hostCtx_.flushedThisFrame = false;
   hostCtx_.pausedWatchdogMs = 0;
 
-  luaEngine_ = std::make_unique<LuaAppEngine>();
+  if (manifest.runtime == AppRuntime::Wasm) {
+    engine_.reset(new (std::nothrow) WasmAppRuntime());
+  } else {
+    engine_.reset(new (std::nothrow) LuaAppEngine());
+  }
+  if (!engine_) {
+    enterAppFault(tr(STR_MEMORY_ERROR));
+    return false;
+  }
   std::string fault;
-  if (!luaEngine_->start(hostCtx_, fault)) {
-    enterFault(manifest.name + " Fault", fault);
+  if (!engine_->start(hostCtx_, fault)) {
+    enterAppFault(fault);
     return false;
   }
 
@@ -145,11 +150,17 @@ bool AppHostActivity::launchApp() {
   return true;
 }
 
-void AppHostActivity::teardownApp() {
-  if (luaEngine_) {
-    luaEngine_->stop();
-    luaEngine_.reset();
+bool AppHostActivity::finishApp() {
+  std::string fault;
+  if (engine_ && !engine_->finish(fault)) {
+    enterAppFault(fault);
+    return false;
   }
+  return true;
+}
+
+void AppHostActivity::teardownApp() {
+  engine_.reset();
   uiWidgets_.reset();
   netClient_.deinit();
   sandboxFs_.closeAll();
@@ -158,11 +169,14 @@ void AppHostActivity::teardownApp() {
   package_.close();
 }
 
+void AppHostActivity::enterAppFault(const std::string& detail) {
+  enterFault(package_.manifest().name + " - " + tr(STR_APP_FAULT), detail);
+}
+
 void AppHostActivity::enterFault(const std::string& title, const std::string& detail) {
-  if (luaEngine_) {
-    luaEngine_->stop();
-    luaEngine_.reset();
-  }
+  engine_.reset();
+  display_.deinit();
+  arena_.reset();
   netClient_.disconnect();
   sandboxFs_.closeAll();
 
@@ -174,6 +188,8 @@ void AppHostActivity::enterFault(const std::string& title, const std::string& de
   const char* appId = package_.isOpen() ? package_.manifest().id.c_str() : "app";
   LOG_ERR("APPHOST", "[%s] %s: %s", appId, faultTitle_.c_str(), faultDetail_.c_str());
   InkadeLogSink::instance().push(appId, "error", millis(), (faultTitle_ + ": " + faultDetail_).c_str());
+  // The panel text wrapper treats control characters as missing glyphs.
+  std::replace_if(faultDetail_.begin(), faultDetail_.end(), [](char c) { return c == '\n' || c == '\r'; }, ' ');
 
   RenderLock lock(*this);
   renderer.setRenderMode(GfxRenderer::BW);
@@ -183,6 +199,8 @@ void AppHostActivity::enterFault(const std::string& title, const std::string& de
 
 void AppHostActivity::openEscapeOverlay() {
   if (state_ != State::Running) return;
+  // The overlay owns the release of a Back button already held on entry.
+  mappedInput.wasLongPressed(MappedInputManager::Button::Back, 0);
   inputState_.acknowledgeEscapeOverlay(mappedInput);
   escapeSelected_ = 0;
   state_ = State::EscapeOverlay;
@@ -191,6 +209,7 @@ void AppHostActivity::openEscapeOverlay() {
 }
 
 void AppHostActivity::exitToCaller() {
+  if (!finishApp()) return;
   teardownApp();
   if (returnToLauncher_) {
     activityManager.goToApps();
@@ -208,6 +227,10 @@ bool AppHostActivity::handleHomeGesture() {
   if (state_ == State::Running) {
     openEscapeOverlay();
     return true;
+  }
+  if (state_ == State::EscapeOverlay) {
+    if (!finishApp()) return true;
+    teardownApp();
   }
   return false;
 }
@@ -340,43 +363,44 @@ void AppHostActivity::loop() {
     uiWidgets_->tickToast(now);
   }
 
-  if (luaEngine_) {
+  if (engine_) {
     std::string fault;
-    for (int i = 0; i < INK_BTN_PAGE_BACK; ++i) {
+    const int buttonCount = package_.manifest().runtime == AppRuntime::Wasm ? INK_BTN_COUNT : INK_BTN_PAGE_BACK;
+    for (int i = 0; i < buttonCount; ++i) {
       const auto btn = static_cast<InkButton>(i);
       if (inputState_.wasJustPressed(btn)) {
-        if (!luaEngine_->callButtonDown(AppInputState::buttonName(btn), false, fault)) {
-          enterFault(package_.manifest().name + " Fault", fault);
+        if (!engine_->button(btn, true, false, fault)) {
+          enterAppFault(fault);
           return;
         }
       } else if (inputState_.wasRepeatDue(btn)) {
-        if (!luaEngine_->callButtonDown(AppInputState::buttonName(btn), true, fault)) {
-          enterFault(package_.manifest().name + " Fault", fault);
+        if (!engine_->button(btn, true, true, fault)) {
+          enterAppFault(fault);
           return;
         }
       }
       if (inputState_.wasJustReleased(btn)) {
-        if (!luaEngine_->callButtonUp(AppInputState::buttonName(btn), fault)) {
-          enterFault(package_.manifest().name + " Fault", fault);
+        if (!engine_->button(btn, false, false, fault)) {
+          enterAppFault(fault);
           return;
         }
       }
     }
 
     const auto& te = inputState_.touchEvents();
-    if (te.down && !luaEngine_->callTouchDown(te.x, te.y, fault)) {
-      enterFault(package_.manifest().name + " Fault", fault);
+    if (te.down && !engine_->touch(AppTouch::Down, te.x, te.y, fault)) {
+      enterAppFault(fault);
       return;
     }
-    if (te.tap && !luaEngine_->callTouchTap(te.x, te.y, fault)) {
-      enterFault(package_.manifest().name + " Fault", fault);
+    if (te.tap && !engine_->touch(AppTouch::Tap, te.x, te.y, fault)) {
+      enterAppFault(fault);
       return;
-    } else if (te.up && !luaEngine_->callTouchUp(te.x, te.y, fault)) {
-      enterFault(package_.manifest().name + " Fault", fault);
+    } else if (te.up && !engine_->touch(AppTouch::Up, te.x, te.y, fault)) {
+      enterAppFault(fault);
       return;
     }
-    if (te.swipeDir && !luaEngine_->callSwipe(te.swipeDir, fault)) {
-      enterFault(package_.manifest().name + " Fault", fault);
+    if (te.swipeDir && !engine_->callSwipe(te.swipeDir, fault)) {
+      enterAppFault(fault);
       return;
     }
 
@@ -388,8 +412,8 @@ void AppHostActivity::loop() {
     if (now - lastTickMs_ >= kMinFrameStepMs) {
       const uint32_t dt = now - lastTickMs_;
       lastTickMs_ = now;
-      if (!luaEngine_->stepFrame(dt, fault)) {
-        enterFault(package_.manifest().name + " Fault", fault);
+      if (!engine_->stepFrame(dt, fault)) {
+        enterAppFault(fault);
         return;
       }
       if (hostCtx_.exitRequested.load()) {
@@ -451,7 +475,7 @@ void AppHostActivity::render(RenderLock&&) {
       y += smallH + 2;
     }
 
-    const auto hints = mappedInput.mapLabels("Launcher", "Reload", "", "");
+    const auto hints = mappedInput.mapLabels(tr(STR_BACK), tr(STR_APP_RELOAD), "", "");
     GUI.drawButtonHints(renderer, hints.btn1, hints.btn2, hints.btn3, hints.btn4);
     renderer.displayBuffer(HalDisplay::HALF_REFRESH);
   }

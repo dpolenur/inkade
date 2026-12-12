@@ -447,3 +447,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+
+========================================================================
+WebAssembly Micro Runtime 2.4.6
+Source: https://github.com/wasm-micro-runtime/wasm-micro-runtime/tree/0fa421193212b3fb45c7f59ec53662cc2851fcc7
+Applies to: lib/wamr/core/
+License: Apache-2.0 WITH LLVM-exception (full text in lib/wamr/LICENSE).
+Local changes: core/config.h includes the Inkade build settings. New execution
+environments start with the instruction budget, including module constructors.
+The fast interpreter checks the host deadline at dispatch and before imports.
+========================================================================
