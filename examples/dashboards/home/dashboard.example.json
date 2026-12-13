@@ -1,0 +1,22 @@
+{
+  "room": {
+    "url": "https://home.example.invalid/api/states/sensor.living_room_temperature",
+    "token": "REPLACE_LOCALLY",
+    "path": "state"
+  },
+  "humidity": {
+    "url": "https://home.example.invalid/api/states/sensor.living_room_humidity",
+    "token": "REPLACE_LOCALLY",
+    "path": "state"
+  },
+  "door": {
+    "url": "https://home.example.invalid/api/states/binary_sensor.front_door",
+    "token": "REPLACE_LOCALLY",
+    "path": "state"
+  },
+  "porch": {
+    "url": "https://home.example.invalid/api/states/light.porch",
+    "token": "REPLACE_LOCALLY",
+    "path": "state"
+  }
+}

@@ -31,6 +31,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     QUICK_RESUME = 6,
     TRANSPARENT_CUSTOM = 7,
     COVER_TRANSPARENT = 8,
+    SLEEP_LAYOUT = 9,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -257,6 +258,36 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 
   // Sleep screen settings
   uint8_t sleepScreen = DARK;
+  enum SleepDesign { READING_LAYOUT, ART_LAYOUT, PERSONAL_LAYOUT, LUA_LAYOUT, DESIGN_COUNT };
+  enum SleepField {
+    FIELD_NONE,
+    FIELD_BATTERY,
+    FIELD_TITLE,
+    FIELD_AUTHOR,
+    FIELD_PROGRESS,
+    FIELD_MESSAGE,
+    FIELD_TIME,
+    FIELD_DATE,
+    FIELD_SLEEPING,
+    FIELD_COUNT
+  };
+  uint8_t sleepReaderDesign = READING_LAYOUT;
+  uint8_t sleepOtherDesign = PERSONAL_LAYOUT;
+  uint8_t sleepTop = FIELD_BATTERY;
+  uint8_t sleepBottom = FIELD_PROGRESS;
+  uint8_t sleepFooter = FIELD_MESSAGE;
+  uint8_t sleepInvert = 0;
+  uint8_t dashboardEnabled = 0;
+  uint8_t dashboardInterval = 1;
+  static constexpr uint32_t dashboardPeriodsMs[] = {30000, 60000, 300000, 900000};
+  uint8_t sleepShareBook = 0;
+  char sleepMessage[97] = {};
+  char sleepCartridge[33] = {};
+
+  bool useQuickResume(bool fromTimeout) const {
+    return sleepScreen == QUICK_RESUME ||
+           (sleepScreen != SLEEP_LAYOUT && fromTimeout && quickResumeSleepScreen == QUICK_RESUME_AFTER_TIMEOUT);
+  }
   // Night mode: inverted output polarity, applied to every activity per
   // render by ActivityManager. The sleep screen opts out itself.
   uint8_t screenInverted = 0;

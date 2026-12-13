@@ -1,0 +1,31 @@
+# X4 Pro. Install test/qemu/sleep/settings.json under /.crosspoint and
+# sleep-screens/reading-card under /sleep-screens. Compare preview and sleep hashes.
+ready
+touch:200,630
+wait-screen
+shot:settings
+touch:200,210
+wait-screen
+shot:display
+touch:200,210
+wait-screen
+shot:editor
+press:up
+wait-screen
+touch:200,715
+wait-log:Layout 3 reader=0 preview=1 ok=1
+wait-screen
+shot:preview
+touch:240,392
+wait-screen
+shot:back
+touch:200,655
+wait-log:Layout 0 reader=1 preview=1 ok=1
+wait-screen
+shot:reading
+touch:240,392
+wait-screen
+press:power:1800
+wait-log:Layout 3 reader=0 preview=0 ok=1
+wait-screen
+shot:sleep

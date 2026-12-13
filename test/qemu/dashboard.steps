@@ -1,0 +1,18 @@
+# X4 Pro with a fresh card and the four --put entries in docs/inkade/DASHBOARD.md.
+# The two visible folders precede the guide. No network credentials are needed.
+ready
+touch:200,346
+wait-screen
+touch:200,260
+wait-log:Page render
+wait-screen
+shot:before
+press:power:1800
+wait-log:Refresh ok=1 missing=1
+wait-screen
+shot:dash
+press:power:500
+wait-log:Stopped wake=1
+wait-log:Page render
+wait-screen
+shot:book

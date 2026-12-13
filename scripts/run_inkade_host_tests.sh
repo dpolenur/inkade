@@ -67,6 +67,11 @@ g++ "${common[@]}" \
 echo "=== Running M2 host tests ==="
 "$OUT/inkade_m2_test"
 
+echo "=== Sleep layout Lua checks ==="
+g++ "${common[@]}" "$ROOT/src/apps/lua/SleepLua.cpp" "$ROOT/test/inkade_m2/SleepLuaTest.cpp" \
+  "$OUT"/*.o -o "$OUT/sleep_lua_test"
+"$OUT/sleep_lua_test" "$ROOT/sleep-screens/reading-card/main.lua" "$ROOT/dashboard/main.lua"
+
 echo "=== Re-running M1 MarkdownFb2Test regression ==="
 gcc -std=gnu17 -O2 -c "$ROOT/lib/md4c/md4c.c" -o "$OUT/md4c.o"
 g++ -std=c++20 -O2 -Wall -Wextra \

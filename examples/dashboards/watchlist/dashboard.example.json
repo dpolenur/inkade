@@ -1,0 +1,14 @@
+{
+  "first": {
+    "url": "https://api.twelvedata.com/price?symbol=AAPL&apikey=REPLACE_LOCALLY",
+    "path": "price"
+  },
+  "second": {
+    "url": "https://api.twelvedata.com/price?symbol=MSFT&apikey=REPLACE_LOCALLY",
+    "path": "price"
+  },
+  "third": {
+    "url": "https://api.twelvedata.com/price?symbol=NVDA&apikey=REPLACE_LOCALLY",
+    "path": "price"
+  }
+}

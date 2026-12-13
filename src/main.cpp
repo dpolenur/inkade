@@ -43,8 +43,6 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
-#include "apps/AppCrashGuard.h"
-#include "apps/InkadeDevBridge.h"
 #include "CrossPointState.h"
 #include "KOReaderCredentialStore.h"
 #include "LcpPassphraseStore.h"
@@ -56,7 +54,10 @@
 #include "WifiCredentialStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
+#include "activities/boot_sleep/PoweredDashboard.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
+#include "apps/AppCrashGuard.h"
+#include "apps/InkadeDevBridge.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "network/CrossPointWebServer.h"
@@ -148,6 +149,7 @@ constexpr uint32_t SILENT_REBOOT_TARGET_READER = 1;
 constexpr uint32_t SILENT_REBOOT_TARGET_SETTINGS = 2;
 constexpr uint32_t SILENT_REBOOT_TARGET_JOIN_NETWORK = 3;
 constexpr uint32_t SILENT_REBOOT_TARGET_MAX = SILENT_REBOOT_TARGET_JOIN_NETWORK;
+constexpr uint32_t DASHBOARD_WAKE_TARGET = 4;
 constexpr uint32_t SILENT_REBOOT_LIGHT_ON = 1U << 0;
 constexpr uint32_t SILENT_REBOOT_SUPPRESS_POWER = 1U << 1;
 
@@ -613,10 +615,7 @@ void enterDeepSleep(bool fromTimeout = false) {
   sleepJoinFailed = false;
   deliverSleepPluginEvents(bluetoothStopped);
 
-  const bool isQuickResumeSleep =
-      SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-      (fromTimeout &&
-       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
+  const bool isQuickResumeSleep = SETTINGS.useQuickResume(fromTimeout);
   // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
   // it visible until the first useful reader or home paint replaces it.
   APP_STATE.showBootScreen = false;
@@ -632,6 +631,16 @@ void enterDeepSleep(bool fromTimeout = false) {
     Storage.remove(SLEEP_FRAME_FILE);
   }
 
+  // Book sync can borrow the renderer buffer and return it cleared.
+  HalMemory::PsramBuffer dashboardFrame;
+  if (bluetoothStopped && SETTINGS.dashboardEnabled && gpio.isUsbConnected()) {
+    RenderLock lock;
+    if (renderer.hasFrameBuffer()) {
+      const auto bytes = renderer.getBufferSize();
+      dashboardFrame = HalMemory::allocatePsram(bytes);
+      if (dashboardFrame) std::memcpy(dashboardFrame.get(), renderer.getFrameBuffer(), bytes);
+    }
+  }
   syncBookOnSleep(bluetoothStopped);
 
   // Tear down WiFi so the modem power domain isn't held alive across deep sleep.
@@ -641,6 +650,12 @@ void enterDeepSleep(bool fromTimeout = false) {
     WiFi.mode(WIFI_OFF);
   }
 
+  // Dashboard takes ownership only after sleep sync and the foreground Wi-Fi owner have finished.
+  if (dashboardFrame && PoweredDashboard::hold(renderer, dashboardFrame.get())) {
+    armSilentReboot(DASHBOARD_WAKE_TARGET);
+    ESP.restart();
+  }
+  dashboardFrame.reset();
 #if FREEINK_DEVICE_PICCO
   const bool wakeOnHeldButton = holdSleepWhileUsbPowered();
 #else
@@ -717,7 +732,9 @@ void setup() {
 
   // Read-and-clear so a panic later in setup() doesn't loop into silent reboot.
   // Bound the target range too — RTC_NOINIT memory is uninitialized on cold boot.
-  const bool isSilentReboot = (silentRebootMagic == SILENT_REBOOT_MAGIC);
+  // Dashboard exits reset the chip but follow the normal sleep-wake path.
+  const bool dashboardWake = silentRebootMagic == SILENT_REBOOT_MAGIC && silentRebootTarget == DASHBOARD_WAKE_TARGET;
+  const bool isSilentReboot = silentRebootMagic == SILENT_REBOOT_MAGIC && !dashboardWake;
   const uint32_t snapshotTarget =
       (isSilentReboot && silentRebootTarget <= SILENT_REBOOT_TARGET_MAX) ? silentRebootTarget : 0;
   const bool silentRebootLightOn = isSilentReboot && (silentRebootPayload & SILENT_REBOOT_LIGHT_ON) != 0;
@@ -741,7 +758,7 @@ void setup() {
     WiFi.onEvent(applyTxCap, ARDUINO_EVENT_WIFI_AP_START);
   }
 
-  const auto wakeupReason = gpio.getWakeupReason();
+  const auto wakeupReason = dashboardWake ? HalGPIO::WakeupReason::Other : gpio.getWakeupReason();
   // Sample the wake hold now — a click wake is released within milliseconds of
   // boot — but defer the sleep-or-boot decision until SETTINGS is loaded below:
   // click-to-wake is a setting, and an X4 battery power-off cuts all power, so
@@ -789,7 +806,7 @@ void setup() {
 
   APP_STATE.loadFromFile();
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
-  const bool isPersistedSleepWake = isSleepWake && !APP_STATE.showBootScreen;
+  const bool isPersistedSleepWake = dashboardWake || (isSleepWake && !APP_STATE.showBootScreen);
 
   if (recoveryFirmwareMode) {
     LOG_INF("MAIN", "Recovery firmware mode (%s + POWER held at boot)",
@@ -901,7 +918,7 @@ void setup() {
   // skips the panel-clearing pass and the X3 initial-full-sync arming (see
   // HalDisplay::begin), so the first paint is FAST_REFRESH (~500ms) over the
   // retained frame and input dispatches against a visible UI.
-  // Only a verified deep-sleep wake may use the one-shot persisted flag.
+  // A dashboard wake also consumes the one-shot sleep state.
   // Otherwise a stale flag could suppress the splash on a cold boot.
   const BootResume resume = isSilentReboot         ? BootResume::Silent
                             : isPersistedSleepWake ? BootResume::SplashlessWake

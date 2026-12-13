@@ -20,6 +20,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     values[CrossPointSettings::QUICK_RESUME] = StrId::STR_QUICK_RESUME;
     values[CrossPointSettings::TRANSPARENT_CUSTOM] = StrId::STR_TRANSPARENT;
     values[CrossPointSettings::COVER_TRANSPARENT] = StrId::STR_COVER_TRANSPARENT;
+    values[CrossPointSettings::SLEEP_LAYOUT] = StrId::STR_SLEEP_LAYOUT;
     return values;
   }();
   static constexpr auto STATUS_BAR_CLOCK_VALUES = [] {
@@ -34,6 +35,40 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // --- Display ---
   emit(SettingInfo::StaticEnum(StrId::STR_SLEEP_SCREEN, &CrossPointSettings::sleepScreen, SLEEP_SCREEN_VALUES,
                                "sleepScreen", StrId::STR_CAT_DISPLAY));
+  static constexpr StrId periods[] = {StrId::STR_DASHBOARD_30S, StrId::STR_DASHBOARD_1M, StrId::STR_DASHBOARD_5M,
+                                      StrId::STR_DASHBOARD_15M};
+  static_assert(std::size(periods) == std::size(CrossPointSettings::dashboardPeriodsMs));
+  emit(SettingInfo::Toggle(StrId::STR_DASHBOARD_MODE, &CrossPointSettings::dashboardEnabled, "dashboardEnabled",
+                           StrId::STR_CAT_DISPLAY)
+           .withWebHidden());
+  emit(SettingInfo::StaticEnum(StrId::STR_DASHBOARD_INTERVAL, &CrossPointSettings::dashboardInterval, periods,
+                               "dashboardInterval", StrId::STR_CAT_DISPLAY)
+           .withWebHidden());
+  static constexpr StrId designs[] = {StrId::STR_SLEEP_READING, StrId::STR_SLEEP_ART, StrId::STR_SLEEP_PERSONAL,
+                                      StrId::STR_SLEEP_LUA};
+  static constexpr StrId fields[] = {StrId::STR_NONE_OPT,   StrId::STR_BATTERY,      StrId::STR_TITLE,
+                                     StrId::STR_AUTHOR,     StrId::STR_PROGRESS_BAR, StrId::STR_SLEEP_MESSAGE,
+                                     StrId::STR_SLEEP_TIME, StrId::STR_SLEEP_DATE,   StrId::STR_SLEEPING};
+  static_assert(std::size(designs) == CrossPointSettings::DESIGN_COUNT);
+  static_assert(std::size(fields) == CrossPointSettings::FIELD_COUNT);
+  constexpr auto layout = StrId::STR_SLEEP_EDITOR;
+  emit(SettingInfo::StaticEnum(StrId::STR_SLEEP_READER, &CrossPointSettings::sleepReaderDesign, designs,
+                               "sleepReaderDesign", layout));
+  emit(SettingInfo::StaticEnum(StrId::STR_SLEEP_OTHER, &CrossPointSettings::sleepOtherDesign, designs,
+                               "sleepOtherDesign", layout));
+  emit(SettingInfo::StaticEnum(StrId::STR_TOP, &CrossPointSettings::sleepTop, fields, "sleepTop", layout));
+  emit(SettingInfo::StaticEnum(StrId::STR_BOTTOM, &CrossPointSettings::sleepBottom, fields, "sleepBottom", layout));
+  emit(SettingInfo::StaticEnum(StrId::STR_SLEEP_FOOTER, &CrossPointSettings::sleepFooter, fields, "sleepFooter",
+                               layout));
+  emit(SettingInfo::Toggle(StrId::STR_INVERTED, &CrossPointSettings::sleepInvert, "sleepInvert", layout));
+  emit(SettingInfo::String(StrId::STR_SLEEP_MESSAGE, SETTINGS.sleepMessage, sizeof(SETTINGS.sleepMessage),
+                           "sleepMessage", layout)
+           .withWebHidden());
+  emit(SettingInfo::String(StrId::STR_SLEEP_LUA, SETTINGS.sleepCartridge, sizeof(SETTINGS.sleepCartridge),
+                           "sleepCartridge", layout)
+           .withWebHidden());
+  emit(SettingInfo::Toggle(StrId::STR_SLEEP_LUA_BOOK, &CrossPointSettings::sleepShareBook, "sleepShareBook", layout)
+           .withWebHidden());
   emit(SettingInfo::Enum(StrId::STR_SLEEP_COVER_MODE, &CrossPointSettings::sleepScreenCoverMode,
                          {StrId::STR_FIT, StrId::STR_CROP}, "sleepScreenCoverMode", StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &CrossPointSettings::sleepScreenCoverFilter,

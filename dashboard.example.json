@@ -1,0 +1,11 @@
+{
+  "temperature": {
+    "url": "https://home.example.invalid/api/states/sensor.living_room_temperature",
+    "token": "REPLACE_LOCALLY",
+    "path": "state"
+  },
+  "quote": {
+    "url": "http://192.0.2.1/quotes",
+    "path": "prices.0.last"
+  }
+}

@@ -1,5 +1,7 @@
 # Make your first Inkade cartridge
 
+For a custom sleep screen, use the [sleep Lua guide](SLEEP_LAYOUTS.md). Sleep scripts have a separate folder, callback and API.
+
 Build **Pocket Tally**, a small counter that remembers its value between launches. It runs offline on the reader. You need Inkade firmware, an SD card and a plain-text editor. **You can keep using the folder indefinitely.** The first two steps give you a working app. Step 3 is optional and makes a single `.ikd` file for sharing.
 
 **Using an AI coding agent?** Jump to the [copyable prompts](#prompts-for-an-ai-coding-agent). Give the agent this guide and the [Inkade SDK](APP_SDK.md).

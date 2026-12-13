@@ -8,8 +8,11 @@ class HalFile;
 
 class SleepActivity final : public Activity {
  public:
-  explicit SleepActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool fromTimeout = false)
-      : Activity("Sleep", renderer, mappedInput), fromTimeout(fromTimeout) {}
+  enum class Preview { None, Reader, Other };
+  explicit SleepActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool fromTimeout = false,
+                         Preview preview = Preview::None)
+      : Activity("Sleep", renderer, mappedInput), fromTimeout(fromTimeout), preview(preview) {}
+  void loop() override;
   void onEnter() override;
 
  private:
@@ -25,7 +28,9 @@ class SleepActivity final : public Activity {
   void renderTransparentCustomSleepScreen() const;
   void renderBlankSleepScreen() const;
 
+  void renderLayout(bool reading) const;
   bool fromTimeout = false;
+  Preview preview;
   // Cover + Transparent: the cover under the overlay, and the same cover while its gray planes are redrawn.
   mutable const Bitmap* overlayCover = nullptr;
   mutable const Bitmap* overlayGrayCover = nullptr;

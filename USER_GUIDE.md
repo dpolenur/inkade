@@ -253,6 +253,8 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Quick resume" - The text of the last page read will be displayed on the sleep screen and a moon icon is shown on the edge of the screen. Waking up the device will return to the same page of the opened book. This is useful for quickly resuming reading without waiting for the device to fully wake up and load the book.
   - "Transparent" - A transparent overlay image drawn over the current screen; see [Sleep Screen](#37-sleep-screen) below for more information
   - "Cover + Transparent" - The transparent overlay image drawn over the cover of the last opened book, falls back to "Transparent" behavior if there is no book cover
+  - "Sleep Layout" - Use separate designs while reading and in other activities.
+- **Edit Sleep Layout** lets you [configure and preview both designs](#37-sleep-screen), including Lua cartridges.
 - **Sleep Screen Cover Mode**: How to display the book cover or custom sleep image:
   
   - "Fit" (default) - Scale the image to fit centered on the screen, padding with white borders as necessary
@@ -264,7 +266,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Contrast" - The image will be displayed as a black & white image without grayscale conversion
   - "Inverted" - The image will be inverted as in white & black and will be displayed without grayscale conversion
 
-- **Quick Resume on Timeout**: Whether to enable the "Quick Resume" sleep screen when the device goes to sleep due to inactivity (Display > Time to Sleep). This is useful for quickly resuming reading without waiting for the device to fully wake up and load the book. This overwrites the Sleep Screen Cover Mode when enabled.
+- **Quick Resume on Timeout**: Whether to enable the "Quick Resume" sleep screen when the device goes to sleep due to inactivity (Display > Time to Sleep). This is useful for quickly resuming reading without waiting for the device to fully wake up and load the book. Sleep Layout always replaces the last screen, even when Quick Resume on Timeout is enabled.
 
 - **Status Bar**: Configure the status bar displayed while reading:
   
@@ -612,10 +614,18 @@ Once any of the options above is set up, press **Confirm** while reading to open
 
 ### 3.7 Sleep Screen
 
+For a live desk display, enable **Settings → Display → USB dashboard (Wi-Fi)** after [setting up your dashboard](docs/inkade/DASHBOARD.md). Power or inactivity starts it when plugged in. Disconnecting power restores normal sleep. Use **Dashboard interval** to choose how often it checks for changes. Try the [weather, stock watchlist or Home Assistant examples](examples/dashboards/README.md) with sample data first.
+
+Open **Settings → Display → Edit Sleep Layout** to try a personalized screen. Pick separate designs for reading and other activities, set the top, bottom and footer, and enter a personal message. Use either preview, then tap or press Back to return. Changes save as you make them. Select **Sleep Screen → Sleep Layout** to enable them.
+
+**Reading** uses the book cover, **Artwork** uses your SD card images, and **Personal** centers your message. Choose **Lua cartridge** for a script you install yourself. See [Sleep layouts and Lua](docs/inkade/SLEEP_LAYOUTS.md) for instructions and an example.
+
 The **Sleep Screen** setting controls what is displayed when the device goes to sleep:
 
 | Mode               | Behavior                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Sleep Layout** | Shows the configured reader or other layout on manual sleep and inactivity. |
+| **Quick Resume** | Leaves the last page or app visible with a moon symbol. |
 | **Dark** (default) | The firmware logo on a dark background.                                                                                    |
 | **Light**          | The firmware logo on a white background.                                                                                   |
 | **Custom**         | A custom image from the SD card (see below). Falls back to **Dark** if no custom image is found.                             |

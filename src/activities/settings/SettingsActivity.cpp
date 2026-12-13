@@ -5,6 +5,7 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
+#include <HalStorage.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -34,8 +35,11 @@
 #include "SilentRestart.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "activities/boot_sleep/SleepActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
+#include "apps/lua/SleepLua.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
@@ -66,6 +70,7 @@ SettingsSection sectionFor(const SettingInfo& setting) {
     return SettingsSection::Library;
   }
   if (setting.valuePtr == &CrossPointSettings::sleepTimeoutMinutes) return SettingsSection::Display;
+  if (setting.category == StrId::STR_SLEEP_EDITOR) return SettingsSection::SleepLayout;
   if (setting.category == StrId::STR_CAT_DISPLAY) return SettingsSection::Display;
   if (setting.category == StrId::STR_CAT_READER) return SettingsSection::Reader;
   if (setting.category == StrId::STR_CAT_CONTROLS) return SettingsSection::Controls;
@@ -167,6 +172,8 @@ void SettingsActivity::rebuildSettings() {
     }
     const bool isUiTheme = setting.nameId == StrId::STR_UI_THEME;
     settings.push_back(std::move(setting));
+    if (settings.back().valuePtr == &CrossPointSettings::sleepScreen)
+      addAction(SettingsSection::Display, StrId::STR_SLEEP_EDITOR, SettingAction::SleepEditor);
     if (isUiTheme) addAction(SettingsSection::Display, StrId::STR_UI_FONT, SettingAction::UiFont);
   }
 
@@ -179,6 +186,8 @@ void SettingsActivity::rebuildSettings() {
     }
   }
 
+  addAction(SettingsSection::SleepLayout, StrId::STR_SLEEP_PREVIEW_READER, SettingAction::PreviewReader);
+  addAction(SettingsSection::SleepLayout, StrId::STR_SLEEP_PREVIEW_OTHER, SettingAction::PreviewOther);
   // Clock configuration only exists where the RTC probe found hardware.
   if (halClock.isAvailable()) {
     addAction(SettingsSection::General, StrId::STR_CLOCK, SettingAction::ClockSettings);
@@ -240,6 +249,7 @@ void SettingsActivity::rebuildRowItems() {
 }
 
 const char* SettingsActivity::headerTitle() const {
+  if (section == SettingsSection::SleepLayout) return tr(STR_SLEEP_EDITOR);
   switch (controlsGroup) {
     case ControlsGroup::Power:
       return tr(STR_POWER_BUTTON);
@@ -281,6 +291,31 @@ bool SettingsActivity::handleCustomInput() {
   return optionPopup.handleInput(mappedInput, [this] { requestUpdate(); });
 }
 
+void SettingsActivity::pickSleepCartridge() {
+  constexpr size_t maxFolders = 32;
+  std::vector<std::string> names;
+  names.reserve(maxFolders + 1);
+  names.emplace_back(tr(STR_NONE_OPT));
+  auto dir = Storage.open("/sleep-screens");
+  if (dir && dir.isDirectory()) {
+    for (auto entry = dir.openNextFile(); entry && names.size() <= maxFolders; entry = dir.openNextFile()) {
+      if (!entry.isDirectory()) continue;
+      char name[256] = {};
+      entry.getName(name, sizeof(name));
+      if (!SleepLua::validName(name)) continue;
+      const std::string path = std::string("/sleep-screens/") + name + "/main.lua";
+      if (Storage.exists(path.c_str())) names.emplace_back(name);
+    }
+  }
+  std::sort(names.begin() + 1, names.end());
+  const auto it = std::find(names.begin() + 1, names.end(), SETTINGS.sleepCartridge);
+  const int selected = it == names.end() ? 0 : static_cast<int>(it - names.begin());
+  optionPopup.show(StrId::STR_SLEEP_LUA, std::move(names), selected, [this](int i) {
+    snprintf(SETTINGS.sleepCartridge, sizeof(SETTINGS.sleepCartridge), "%s", i ? optionPopup.optionLabel(i) : "");
+    SETTINGS.saveToFile();
+  });
+}
+
 void SettingsActivity::toggleSelectedSetting() {
   mappedInput.resetHomeButtonInput();
   const int selectedSetting = nav.selected;
@@ -292,6 +327,22 @@ void SettingsActivity::toggleSelectedSetting() {
   const bool sleepScreenChanged = setting.valuePtr == &CrossPointSettings::sleepScreen;
   const bool quickResumeTimeoutChanged = setting.valuePtr == &CrossPointSettings::quickResumeSleepScreen;
 
+  if (setting.nameId == StrId::STR_SLEEP_LUA) {
+    pickSleepCartridge();
+    return;
+  }
+  if (setting.nameId == StrId::STR_SLEEP_MESSAGE) {
+    auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_SLEEP_MESSAGE),
+                                                             SETTINGS.sleepMessage, sizeof(SETTINGS.sleepMessage) - 1);
+    if (keyboard)
+      startActivityForResult(std::move(keyboard), [](const ActivityResult& result) {
+        if (result.isCancelled) return;
+        const auto& text = std::get<KeyboardResult>(result.data).text;
+        snprintf(SETTINGS.sleepMessage, sizeof(SETTINGS.sleepMessage), "%s", text.c_str());
+        SETTINGS.saveToFile();
+      });
+    return;
+  }
   if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
     openSleepTimeoutPicker();
     return;
@@ -353,6 +404,19 @@ void SettingsActivity::toggleSelectedSetting() {
     auto resultHandler = [this](const ActivityResult&) { SETTINGS.saveToFile(); };
 
     switch (setting.action) {
+      case SettingAction::SleepEditor: {
+        auto editor = makeUniqueNoThrow<SettingsActivity>(renderer, mappedInput, SettingsSection::SleepLayout);
+        if (editor) startActivityForResult(std::move(editor), nullptr);
+        break;
+      }
+      case SettingAction::PreviewReader:
+      case SettingAction::PreviewOther: {
+        const auto mode = setting.action == SettingAction::PreviewReader ? SleepActivity::Preview::Reader
+                                                                         : SleepActivity::Preview::Other;
+        auto preview = makeUniqueNoThrow<SleepActivity>(renderer, mappedInput, false, mode);
+        if (preview) startActivityForResult(std::move(preview), nullptr);
+        break;
+      }
       case SettingAction::ControlsPower:
       case SettingAction::ControlsFront:
       case SettingAction::ControlsSide:
@@ -615,6 +679,10 @@ void SettingsActivity::openSleepTimeoutPicker() {
 }
 
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
+  if (setting.nameId == StrId::STR_SLEEP_MESSAGE)
+    return SETTINGS.sleepMessage[0] ? SETTINGS.sleepMessage : tr(STR_NONE_OPT);
+  if (setting.nameId == StrId::STR_SLEEP_LUA)
+    return SETTINGS.sleepCartridge[0] ? SETTINGS.sleepCartridge : tr(STR_NONE_OPT);
   if (setting.action == SettingAction::UiFont) {
     const char* name = sdFontSystem.activeUiFontName();
     return name[0] == '\0' ? tr(STR_DEFAULT_VALUE) : name;

@@ -8,12 +8,17 @@
 #include <FontCacheManager.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalGPIO.h>
+#include <HalMemory.h>
+#include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <I18n.h>
+#include <InkadeArena.h>
 #include <Memory.h>
 #include <PNGdec.h>
+#include <Utf8.h>
 #include <Xtc.h>
 
 #include <algorithm>
@@ -26,11 +31,15 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "PoweredDashboard.h"
+#include "RecentBooksStore.h"
 #include "activities/reader/ReaderUtils.h"
+#include "apps/lua/SleepLua.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "util/BookProgress.h"
 
 namespace {
 // Metalio: B/W sleep images use the full 0xF7 waveform instead of HALF (two
@@ -728,15 +737,326 @@ void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
   }
 }
 
+std::string sleepCoverPath(const std::string& path, const GfxRenderer& renderer) {
+  if (path.empty()) {
+    return {};
+  }
+
+  const bool originalThresholds = useOriginalCoverThresholds(renderer);
+  std::string coverBmpPath;
+  bool cropped = SETTINGS.sleepScreenCoverMode == CrossPointSettings::SLEEP_SCREEN_COVER_MODE::CROP;
+
+  // Check if the current book is XTC, TXT, or EPUB
+  if (FsHelpers::hasXtcExtension(path)) {
+    // Handle XTC file
+    auto lastXtc = makeUniqueNoThrow<Xtc>(path, "/.crosspoint");
+    if (!lastXtc || !lastXtc->load()) {
+      LOG_ERR("SLP", "Failed to load last XTC");
+      return {};
+    }
+
+    if (!lastXtc->generateCoverBmp()) {
+      LOG_ERR("SLP", "Failed to generate XTC cover bmp");
+      return {};
+    }
+
+    coverBmpPath = lastXtc->getCoverBmpPath();
+  } else if (FsHelpers::hasReflowableBookExtension(path)) {
+    // Handle EPUB, TXT, or Markdown file
+    auto lastEpub = makeUniqueNoThrow<Epub>(path, "/.crosspoint");
+    // Skip loading css since we only need metadata here
+    if (!lastEpub || !lastEpub->load(true, true)) {
+      LOG_ERR("SLP", "Failed to load last book");
+      return {};
+    }
+
+    if (!lastEpub->generateCoverBmp(cropped, originalThresholds)) {
+      LOG_ERR("SLP", "Failed to generate cover bmp");
+      return {};
+    }
+
+    coverBmpPath = lastEpub->getCoverBmpPath(cropped, originalThresholds);
+  } else {
+    return {};
+  }
+
+  return coverBmpPath;
+}
+
+bool paintBackground(GfxRenderer& renderer, const std::string& path, int top, int height) {
+  HalFile file;
+  if (path.empty() || !Storage.openFileForRead("SLP", path, file)) return false;
+  Bitmap bmp(file);
+  if (bmp.parseHeaders() != BmpReaderError::Ok || height <= 0) return false;
+  const int width = renderer.getScreenWidth();
+  const float scale = std::min({1.f, float(width) / bmp.getWidth(), float(height) / bmp.getHeight()});
+  const int outW = std::max(1, int(bmp.getWidth() * scale));
+  const int outH = std::max(1, int(bmp.getHeight() * scale));
+  const int x = (width - outW) / 2;
+  const int y = top + (height - outH) / 2;
+
+  // Quantize once per destination pixel. The normal cover pass needs two later gray planes.
+  auto scratch = HalMemory::allocatePsram(bmp.getRowBytes() + bmp.getWidth());
+  if (!scratch) return false;
+  auto* gray = scratch.get();
+  auto* row = gray + bmp.getWidth();
+  for (int dy = 0; dy < outH; ++dy) {
+    const int sourceY = (2 * dy + 1) * bmp.getHeight() / (2 * outH);
+    if (bmp.readRowGray(sourceY, gray, row) != BmpReaderError::Ok) return false;
+    for (int dx = 0; dx < outW; ++dx) {
+      const int sourceX = (2 * dx + 1) * bmp.getWidth() / (2 * outW);
+      renderer.drawPixel(x + dx, y + dy, gray[sourceX] < bayerThreshold4x4(dx, dy) + 8);
+    }
+  }
+  return true;
+}
+
+void layoutLine(GfxRenderer& renderer, const char* text, int y) {
+  if (!text || !*text) return;
+  const int line = renderer.getLineHeight(UI_10_FONT_ID);
+  const int w = renderer.getScreenWidth();
+  y = std::clamp(y, 4, std::max(4, renderer.getScreenHeight() - line - 4));
+  const auto label = renderer.truncatedText(UI_10_FONT_ID, text, w - 48);
+  renderer.fillRect(0, y - 4, w, line + 8, false);
+  renderer.drawCenteredText(UI_10_FONT_ID, y, label.c_str());
+}
+
+void layoutProgress(GfxRenderer& renderer, int percent, int y) {
+  if (percent < 0 || percent > 100) return;
+  const int w = renderer.getScreenWidth();
+  const int line = renderer.getLineHeight(UI_10_FONT_ID);
+  y = std::clamp(y, 4, std::max(4, renderer.getScreenHeight() - line - 18));
+  char label[8];
+  snprintf(label, sizeof(label), "%d%%", percent);
+  layoutLine(renderer, label, y);
+  const int width = w * 3 / 4;
+  renderer.fillRect(0, y + line, w, 15, false);
+  renderer.drawRect((w - width) / 2, y + line + 3, width, 8);
+  renderer.fillRect((w - width) / 2, y + line + 3, width * percent / 100, 8);
+}
+
+const SleepLua::Plan* loadPlan(InkadeArena& arena, const std::string& folder, const SleepLua::Snapshot& data,
+                               SleepLua::Dashboard* dashboard = nullptr) {
+  HalFile file;
+  if (!Storage.openFileForRead("SLP", folder + "main.lua", file)) return nullptr;
+  const size_t size = file.size();
+  if (!size || size > SleepLua::maxSource) return nullptr;
+  auto* source = static_cast<char*>(arena.alloc(size));
+  if (!source || file.read(source, size) != static_cast<int>(size)) return nullptr;
+  file.close();
+  return SleepLua::compile(arena, {source, size}, data, dashboard);
+}
+
+bool paintPlan(GfxRenderer& renderer, const std::string& folder, const SleepLua::Plan* plan) {
+  if (!plan) return false;
+  for (size_t i = 0; i < plan->size; ++i) {
+    const auto& cmd = plan->commands[i];
+    switch (cmd.op) {
+      case SleepLua::Op::Clear:
+        renderer.clearScreen();
+        if (cmd.value) renderer.invertScreen();
+        break;
+      case SleepLua::Op::Text:
+        layoutLine(renderer, cmd.text, cmd.y);
+        break;
+      case SleepLua::Op::Progress:
+        layoutProgress(renderer, cmd.value, cmd.y);
+        break;
+      case SleepLua::Op::Image:
+        if (!paintBackground(renderer, folder + cmd.text, 0, renderer.getScreenHeight())) return false;
+        break;
+    }
+  }
+  return true;
+}
+
+bool drawSleepLua(GfxRenderer& renderer, const SleepLua::Snapshot& data) {
+  if (!SleepLua::validName(SETTINGS.sleepCartridge)) return false;
+  InkadeArena arena;
+  if (!arena.init(InkadeArena::kMinQuotaBytes)) return false;
+  const std::string folder = std::string("/sleep-screens/") + SETTINGS.sleepCartridge + "/";
+  return paintPlan(renderer, folder, loadPlan(arena, folder, data));
+}
+
+void drawField(GfxRenderer& renderer, uint8_t id, int y, const SleepLua::Snapshot& data) {
+  using S = CrossPointSettings;
+  switch (static_cast<S::SleepField>(id)) {
+    case S::FIELD_BATTERY: {
+      char label[64];
+      snprintf(label, sizeof(label), tr(STR_SLEEP_BATTERY), static_cast<unsigned>(data.battery));
+      return layoutLine(renderer, label, y);
+    }
+    case S::FIELD_PROGRESS:
+      return layoutProgress(renderer, data.progress, y);
+    case S::FIELD_AUTHOR:
+      return layoutLine(renderer, data.author, y);
+    case S::FIELD_TITLE:
+      return layoutLine(renderer, data.title, y);
+    case S::FIELD_TIME:
+      return layoutLine(renderer, data.time, y);
+    case S::FIELD_DATE:
+      return layoutLine(renderer, data.date, y);
+    case S::FIELD_MESSAGE:
+      return layoutLine(renderer, data.message, y);
+    case S::FIELD_SLEEPING:
+      return layoutLine(renderer, tr(STR_SLEEPING), y);
+    case S::FIELD_NONE:
+    case S::FIELD_COUNT:
+      return;
+  }
+}
+
+void centeredMessage(GfxRenderer& renderer, const char* text) {
+  const auto lines = renderer.wrappedText(UI_12_FONT_ID, text, renderer.getScreenWidth() - 64, 4);
+  const int step = renderer.getLineHeight(UI_12_FONT_ID);
+  int y = (renderer.getScreenHeight() - static_cast<int>(lines.size()) * step) / 2;
+  for (const auto& line : lines) {
+    renderer.drawCenteredText(UI_12_FONT_ID, y, line.c_str());
+    y += step;
+  }
+}
 }  // namespace
+
+bool PoweredDashboard::paint(GfxRenderer& renderer, InkadeArena& arena, SleepLua::Dashboard& data) {
+  const std::string folder = "/dashboard/";
+  char time[16] = {}, date[16] = {};
+  struct tm now{};
+  if (halClock.isAvailable() && halClock.localTime(now)) {
+    halClock.formatTime(time, sizeof(time), SETTINGS.clockFormat == 1);
+    strftime(date, sizeof(date), "%Y-%m-%d", &now);
+  }
+  const SleepLua::Snapshot snapshot{renderer.getScreenWidth(),
+                                    renderer.getScreenHeight(),
+                                    powerManager.getBatteryPercentage(),
+                                    *time ? time : nullptr,
+                                    *date ? date : nullptr,
+                                    nullptr,
+                                    nullptr,
+                                    nullptr,
+                                    -1,
+                                    false};
+  const auto* plan = loadPlan(arena, folder, snapshot, &data);
+  if (!plan || stopping()) return false;
+  RenderLock lock;
+  display.setInverted(false);
+  renderer.clearScreen();
+  return paintPlan(renderer, folder, plan);
+}
+
+void SleepActivity::renderLayout(bool reading) const {
+  using S = CrossPointSettings;
+  const auto design = static_cast<S::SleepDesign>(reading ? SETTINGS.sleepReaderDesign : SETTINGS.sleepOtherDesign);
+  const int w = renderer.getScreenWidth(), h = renderer.getScreenHeight();
+  int top, right, bottom, left;
+  renderer.getOrientedViewableTRBL(&top, &right, &bottom, &left);
+  const int band = renderer.getLineHeight(UI_10_FONT_ID) + 24;
+  const int contentTop = top + band;
+  const int contentBottom = h - bottom - 2 * band;
+  char time[16] = {}, date[16] = {};
+  struct tm now{};
+  if (halClock.isAvailable() && halClock.localTime(now)) {
+    halClock.formatTime(time, sizeof(time), SETTINGS.clockFormat == 1);
+    strftime(date, sizeof(date), "%Y-%m-%d", &now);
+  }
+  SleepLua::Snapshot data{w,
+                          h,
+                          powerManager.getBatteryPercentage(),
+                          *time ? time : nullptr,
+                          *date ? date : nullptr,
+                          SETTINGS.sleepMessage,
+                          nullptr,
+                          nullptr,
+                          -1,
+                          reading};
+  const RecentBook* book = nullptr;
+  if (design == S::READING_LAYOUT || (design == S::LUA_LAYOUT && SETTINGS.sleepShareBook)) {
+    for (const auto& candidate : RECENT_BOOKS.getBooks()) {
+      if (reading && preview == Preview::None && candidate.path != APP_STATE.openEpubPath) continue;
+      book = &candidate;
+      break;
+    }
+  }
+  char title[SleepLua::maxText + 1] = {}, author[SleepLua::maxText + 1] = {};
+  if (book) {
+    auto copy = [](char* out, const std::string& value) {
+      const auto n = std::min(SleepLua::maxText, value.size());
+      std::memcpy(out, value.data(), utf8SafeTruncateBuffer(value.c_str(), static_cast<int>(n)));
+    };
+    copy(title, book->title);
+    copy(author, book->author);
+    data.title = title;
+    data.author = author;
+    if (design == S::LUA_LAYOUT || SETTINGS.sleepTop == S::FIELD_PROGRESS ||
+        SETTINGS.sleepBottom == S::FIELD_PROGRESS || SETTINGS.sleepFooter == S::FIELD_PROGRESS)
+      data.progress = loadBookProgress(book->path);
+  }
+  renderer.clearScreen();
+  bool ok = true;
+  switch (design) {
+    case S::READING_LAYOUT:
+      if (!book ||
+          !paintBackground(renderer, sleepCoverPath(book->path, renderer), contentTop, contentBottom - contentTop)) {
+        renderer.clearScreen();
+        centeredMessage(renderer, *title ? title : tr(STR_SLEEPING));
+      }
+      break;
+    case S::ART_LAYOUT: {
+      std::string path = "/sleep.bmp";
+      if (!Storage.exists(path.c_str())) selectRandomSleepFile("/.sleep", "/sleep", SleepRecentKind::Standard, path);
+      ok = paintBackground(renderer, path, 0, h);
+      break;
+    }
+    case S::PERSONAL_LAYOUT:
+      centeredMessage(renderer, *data.message ? data.message : tr(STR_SLEEPING));
+      break;
+    case S::LUA_LAYOUT:
+      ok = drawSleepLua(renderer, data);
+      break;
+    case S::DESIGN_COUNT:
+      ok = false;
+      break;
+  }
+  if (!ok) {
+    renderer.clearScreen();
+    centeredMessage(renderer, preview == Preview::None ? tr(STR_SLEEPING) : tr(STR_SLEEP_FAILED));
+    LOG_ERR("SLP", "Layout unavailable, using fallback");
+  } else if (design != S::LUA_LAYOUT) {
+    const auto field = [&](uint8_t id, int y) {
+      if (design == S::PERSONAL_LAYOUT && id == S::FIELD_MESSAGE) return;
+      drawField(renderer, id, y, data);
+    };
+    field(SETTINGS.sleepTop, top + 8);
+    field(SETTINGS.sleepBottom, contentBottom + 6);
+    field(SETTINGS.sleepFooter, contentBottom + band + 6);
+  }
+  if (SETTINGS.sleepInvert) renderer.invertScreen();
+  LOG_INF("SLP", "Layout %u reader=%d preview=%d ok=%d", unsigned(design), reading, preview != Preview::None, ok);
+  renderer.displayBuffer(kSleepClean);
+}
+
+void SleepActivity::loop() {
+  if (preview == Preview::None) return;
+  int x, y;
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back) ||
+      mappedInput.wasReleased(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(x, y))
+    finish();
+}
 
 void SleepActivity::onEnter() {
   Activity::onEnter();
 
-  const bool renderQuickResume =
-      SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-      (fromTimeout &&
-       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
+  if (preview != Preview::None || SETTINGS.sleepScreen == CrossPointSettings::SLEEP_LAYOUT) {
+    RenderLock lock;
+    display.setInverted(false);
+    const auto orientation = renderer.getOrientation();
+    renderer.setOrientation(GfxRenderer::Orientation::Portrait);
+    releaseSdFontCachesForDecode(renderer);
+    renderLayout(preview == Preview::None ? APP_STATE.lastSleepFromReader : preview == Preview::Reader);
+    if (preview != Preview::None) renderer.setOrientation(orientation);
+    return;
+  }
+
+  const bool renderQuickResume = SETTINGS.useQuickResume(fromTimeout);
 
   if (renderQuickResume) {
     // Quick Resume keeps the current frame as-is, so the driver's inversion
@@ -1106,47 +1426,8 @@ void SleepActivity::renderCoverSleepScreen() const {
       break;
   }
 
-  if (APP_STATE.openEpubPath.empty()) {
-    return (this->*renderNoCoverSleepScreen)();
-  }
-
-  const bool originalThresholds = useOriginalCoverThresholds(renderer);
-  std::string coverBmpPath;
-  bool cropped = SETTINGS.sleepScreenCoverMode == CrossPointSettings::SLEEP_SCREEN_COVER_MODE::CROP;
-
-  // Check if the current book is XTC, TXT, or EPUB
-  if (FsHelpers::hasXtcExtension(APP_STATE.openEpubPath)) {
-    // Handle XTC file
-    Xtc lastXtc(APP_STATE.openEpubPath, "/.crosspoint");
-    if (!lastXtc.load()) {
-      LOG_ERR("SLP", "Failed to load last XTC");
-      return (this->*renderNoCoverSleepScreen)();
-    }
-
-    if (!lastXtc.generateCoverBmp()) {
-      LOG_ERR("SLP", "Failed to generate XTC cover bmp");
-      return (this->*renderNoCoverSleepScreen)();
-    }
-
-    coverBmpPath = lastXtc.getCoverBmpPath();
-  } else if (FsHelpers::hasReflowableBookExtension(APP_STATE.openEpubPath)) {
-    // Handle EPUB, TXT, or Markdown file
-    Epub lastEpub(APP_STATE.openEpubPath, "/.crosspoint");
-    // Skip loading css since we only need metadata here
-    if (!lastEpub.load(true, true)) {
-      LOG_ERR("SLP", "Failed to load last book");
-      return (this->*renderNoCoverSleepScreen)();
-    }
-
-    if (!lastEpub.generateCoverBmp(cropped, originalThresholds)) {
-      LOG_ERR("SLP", "Failed to generate cover bmp");
-      return (this->*renderNoCoverSleepScreen)();
-    }
-
-    coverBmpPath = lastEpub.getCoverBmpPath(cropped, originalThresholds);
-  } else {
-    return (this->*renderNoCoverSleepScreen)();
-  }
+  const auto coverBmpPath = sleepCoverPath(APP_STATE.openEpubPath, renderer);
+  if (coverBmpPath.empty()) return (this->*renderNoCoverSleepScreen)();
 
   HalFile file;
   if (Storage.openFileForRead("SLP", coverBmpPath, file)) {
