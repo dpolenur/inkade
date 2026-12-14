@@ -2,7 +2,6 @@
 
 #include <AppPackage.h>
 #include <ArduinoJson.h>
-#include <InkadeLogSink.h>
 #include <BoardConfig.h>
 #include <BookKey.h>
 #include <Crypto.h>
@@ -13,6 +12,7 @@
 #include <HalStorage.h>
 #include <HiddenItems.h>
 #include <I18n.h>
+#include <InkadeLogSink.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
 #include <MD5Builder.h>

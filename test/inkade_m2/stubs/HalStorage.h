@@ -25,8 +25,12 @@ class HalFile : public Print {
   HalFile(const HalFile&) = delete;
   HalFile& operator=(const HalFile&) = delete;
   HalFile(HalFile&& other) noexcept
-      : file_(other.file_), isDir_(other.isDir_), dirPath_(std::move(other.dirPath_)),
-        dirEntries_(std::move(other.dirEntries_)), dirCursor_(other.dirCursor_), name_(std::move(other.name_)) {
+      : file_(other.file_),
+        isDir_(other.isDir_),
+        dirPath_(std::move(other.dirPath_)),
+        dirEntries_(std::move(other.dirEntries_)),
+        dirCursor_(other.dirCursor_),
+        name_(std::move(other.name_)) {
     other.file_ = nullptr;
     other.isDir_ = false;
   }

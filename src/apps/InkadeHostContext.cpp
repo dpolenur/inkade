@@ -356,10 +356,9 @@ int32_t cNetIsConnected(InkadeAppContext* ctx) {
   return (ctx && ctx->netClient && ctx->netClient->isConnected()) ? 1 : 0;
 }
 
-int32_t cNetHttpRequest(InkadeAppContext* ctx, const char* method, const char* url, const uint8_t* body,
-                        size_t bodyLen, const char* const* headerPairs, size_t headerPairCount,
-                        int32_t* outHttpStatus, uint8_t* outBody, size_t outBodyCap, size_t* outBodyLen,
-                        char* outErr, size_t outErrSize) {
+int32_t cNetHttpRequest(InkadeAppContext* ctx, const char* method, const char* url, const uint8_t* body, size_t bodyLen,
+                        const char* const* headerPairs, size_t headerPairCount, int32_t* outHttpStatus,
+                        uint8_t* outBody, size_t outBodyCap, size_t* outBodyLen, char* outErr, size_t outErrSize) {
   if (!ctx || !ctx->netClient) {
     if (outErr && outErrSize > 0) {
       std::strncpy(outErr, cNetHasPermission(ctx) ? "network_unavailable" : "permission_denied", outErrSize - 1);

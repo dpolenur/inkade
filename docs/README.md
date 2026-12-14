@@ -1,6 +1,6 @@
 # Inkade documentation
 
-**Maintainers and AI agents** can start with the [handoff](inkade/HANDOFF.md), [repository instructions](../AGENTS.md) and [current verification record](inkade/ROADMAP.md).
+**Maintainers and AI agents** can start with the [handoff](inkade/HANDOFF.md), [fixes roadmap](inkade/FIXES_ROADMAP.md), [repository instructions](../AGENTS.md) and [current verification record](inkade/ROADMAP.md).
 
 ## Using the reader
 

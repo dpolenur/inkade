@@ -1,9 +1,9 @@
+#include <cstring>
+
 #include "../../src/apps/AppInputState.h"
 #include "../../src/apps/AppNetClient.h"
 #include "../../src/apps/AppUiWidgets.h"
 #include "MappedInputManager.h"
-
-#include <cstring>
 
 void AppInputState::reset(uint32_t permissions) { permissions_ = permissions; }
 void AppInputState::poll(const MappedInputManager&, uint32_t) {}

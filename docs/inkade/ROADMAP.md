@@ -9,7 +9,7 @@
 
 ## Current handoff
 
-[Start a new session](HANDOFF.md) · [Flash Inkade](../FLASHING.md) · [Run the checks](../contributing/testing-debugging.md)
+[Start a new session](HANDOFF.md) · [Fixes & Hardening Roadmap](FIXES_ROADMAP.md) · [Flash Inkade](../FLASHING.md) · [Run the checks](../contributing/testing-debugging.md)
 
 M0–M4 and sleep customization are implemented. The most recent firmware work is [5ea687b3](https://github.com/dpolenur/inkade/commit/5ea687b37683a18c12d6f83eeb52ed0a3bd53c17). Physical X4 Classic verification remains open. Historical measurements below belong to their respective revisions. No M5 scope has been assigned.
 

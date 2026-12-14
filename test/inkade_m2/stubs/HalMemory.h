@@ -22,7 +22,5 @@ class HalMemory {
   static HeapStats getInternalHeap() { return {}; }
   static HeapStats getPsramHeap() { return {}; }
 
-  static PsramBuffer allocatePsram(size_t bytes) {
-    return PsramBuffer(static_cast<uint8_t*>(std::malloc(bytes)));
-  }
+  static PsramBuffer allocatePsram(size_t bytes) { return PsramBuffer(static_cast<uint8_t*>(std::malloc(bytes))); }
 };

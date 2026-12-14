@@ -47,8 +47,8 @@ InkadeArena::~InkadeArena() { reset(); }
 size_t InkadeArena::alignUp16(size_t n) { return (n + 15u) & ~size_t(15u); }
 
 size_t InkadeArena::binIndex(size_t blockSize) {
-  static constexpr size_t kBinMax[kNumBins - 1] = {32,   48,   64,   96,   128,  192,   256,  384,
-                                                   512,  1024, 2048, 4096, 8192, 16384, 65536};
+  static constexpr size_t kBinMax[kNumBins - 1] = {32,  48,   64,   96,   128,  192,   256,  384,
+                                                   512, 1024, 2048, 4096, 8192, 16384, 65536};
   for (size_t i = 0; i < kNumBins - 1; ++i) {
     if (blockSize <= kBinMax[i]) return i;
   }

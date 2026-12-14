@@ -26,11 +26,7 @@ namespace {
 constexpr uint32_t kMinFrameStepMs = 16;
 constexpr int kEscapeOptionCount = 5;
 constexpr const char* kEscapeOptions[kEscapeOptionCount] = {
-    "Resume App",
-    "Full Clean Refresh",
-    "Save Screenshot",
-    "Restart App",
-    "Quit to Launcher",
+    "Resume App", "Full Clean Refresh", "Save Screenshot", "Restart App", "Quit to Launcher",
 };
 }  // namespace
 
@@ -300,11 +296,11 @@ void AppHostActivity::loop() {
           lastTickMs_ = millis();
           break;
         case 2:  // Save Screenshot
-          {
-            RenderLock lock(*this);
-            display_.repaintFrontBuffer(renderer, AppDisplayPipeline::RefreshHint::FastMono);
-            ScreenshotUtil::takeScreenshot(renderer);
-          }
+        {
+          RenderLock lock(*this);
+          display_.repaintFrontBuffer(renderer, AppDisplayPipeline::RefreshHint::FastMono);
+          ScreenshotUtil::takeScreenshot(renderer);
+        }
           state_ = State::Running;
           lastTickMs_ = millis();
           break;

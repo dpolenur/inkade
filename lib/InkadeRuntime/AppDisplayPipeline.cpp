@@ -666,7 +666,7 @@ int AppDisplayPipeline::drawText(int x, int y, const char* utf8, int fontId, int
 }
 
 void AppDisplayPipeline::measureText(const char* utf8, int fontId, int textScale, GfxRenderer* renderer, int& outW,
-                                       int& outH) const {
+                                     int& outH) const {
   if (!utf8 || utf8[0] == '\0') {
     outW = 0;
     outH = (fontId >= 0 && renderer) ? renderer->getLineHeight(fontId) : (8 * std::max(1, textScale));
@@ -824,10 +824,7 @@ bool AppDisplayPipeline::loadImage(const uint8_t* fileBytes, size_t fileLen, Ink
 
   if (w == 0 || h == 0 || idatConcat.empty()) return false;
 
-  const uint32_t channels = (colorType == 0 || colorType == 3) ? 1
-                            : (colorType == 4)                 ? 2
-                            : (colorType == 2)                 ? 3
-                                                               : 4;
+  const uint32_t channels = (colorType == 0 || colorType == 3) ? 1 : (colorType == 4) ? 2 : (colorType == 2) ? 3 : 4;
   const uint32_t bppBits = channels * bitDepth;
   const size_t scanlineBytes = (static_cast<size_t>(w) * bppBits + 7u) / 8u;
   const size_t filterStep = std::max<size_t>(1, bppBits / 8u);
@@ -968,13 +965,9 @@ void AppDisplayPipeline::drawSprite(const Sprite& sprite, int x, int y, bool fli
   }
 }
 
-void AppDisplayPipeline::setToastOverlay(const char* text) {
-  toastText_ = text ? text : "";
-}
+void AppDisplayPipeline::setToastOverlay(const char* text) { toastText_ = text ? text : ""; }
 
-void AppDisplayPipeline::clearToastOverlay() {
-  toastText_.clear();
-}
+void AppDisplayPipeline::clearToastOverlay() { toastText_.clear(); }
 
 bool AppDisplayPipeline::computeChangedPhysicalBounds(int& outMinX, int& outMinY, int& outMaxX, int& outMaxY) const {
   if (!hasDirty_ || dirtyMinX_ > dirtyMaxX_ || dirtyMinY_ > dirtyMaxY_) return false;
@@ -1076,8 +1069,8 @@ void AppDisplayPipeline::drawToastIntoRenderer(GfxRenderer& renderer) const {
     const int fontId = fonts.begin()->first;
     const int tw = renderer.getTextWidth(fontId, toastText_.c_str());
     const int th = renderer.getLineHeight(fontId);
-    renderer.drawText(fontId, bx + std::max(6, (boxW - tw) / 2), by + std::max(2, (boxH - th) / 2),
-                      toastText_.c_str(), false);
+    renderer.drawText(fontId, bx + std::max(6, (boxW - tw) / 2), by + std::max(2, (boxH - th) / 2), toastText_.c_str(),
+                      false);
   }
 }
 

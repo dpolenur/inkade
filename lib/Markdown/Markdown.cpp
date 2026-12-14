@@ -9,13 +9,13 @@
 #include <Memory.h>
 #include <Txt.h>
 #include <Utf8.h>
+#include <md4c.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <md4c.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -50,13 +50,11 @@ struct HeadingRecord {
 
 std::string trimAscii(std::string_view sv) {
   size_t start = 0;
-  while (start < sv.size() &&
-         (sv[start] == ' ' || sv[start] == '\t' || sv[start] == '\r' || sv[start] == '\n')) {
+  while (start < sv.size() && (sv[start] == ' ' || sv[start] == '\t' || sv[start] == '\r' || sv[start] == '\n')) {
     start++;
   }
   size_t end = sv.size();
-  while (end > start &&
-         (sv[end - 1] == ' ' || sv[end - 1] == '\t' || sv[end - 1] == '\r' || sv[end - 1] == '\n')) {
+  while (end > start && (sv[end - 1] == ' ' || sv[end - 1] == '\t' || sv[end - 1] == '\r' || sv[end - 1] == '\n')) {
     end--;
   }
   return std::string(sv.substr(start, end - start));
@@ -196,7 +194,8 @@ std::string parseYamlAuthors(std::string_view raw) {
     size_t pos = 0;
     while (pos < inner.size()) {
       const size_t comma = inner.find(',', pos);
-      const std::string_view item = (comma == std::string_view::npos) ? inner.substr(pos) : inner.substr(pos, comma - pos);
+      const std::string_view item =
+          (comma == std::string_view::npos) ? inner.substr(pos) : inner.substr(pos, comma - pos);
       const std::string cleaned = unquoteYamlValue(item);
       if (!cleaned.empty()) {
         if (!joined.empty()) joined += ", ";
@@ -683,8 +682,9 @@ int mdEnterBlock(MD_BLOCKTYPE type, void* detail, void* userdata) {
       ctx->flushPendingTaskPrefixInline();
       ctx->emittedAnyContentBlock = true;
       ctx->inCodeBlock = true;
-      ctx->writeActive("<pre style=\"margin-top:0.4em;margin-bottom:0.4em;padding:0.4em;border:1px solid #888;"
-                       "background-color:#eee\">");
+      ctx->writeActive(
+          "<pre style=\"margin-top:0.4em;margin-bottom:0.4em;padding:0.4em;border:1px solid #888;"
+          "background-color:#eee\">");
       break;
     }
     case MD_BLOCK_HR: {

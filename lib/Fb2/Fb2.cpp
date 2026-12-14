@@ -180,8 +180,8 @@ bool expatUtf8Sink(void* ctx, const char* utf8, size_t len) {
       feed->stoppedEarly = true;
       return false;
     }
-    LOG_ERR("FB2", "XML parse error at line %lu: %s", static_cast<unsigned long>(XML_GetCurrentLineNumber(feed->parser)),
-            XML_ErrorString(err));
+    LOG_ERR("FB2", "XML parse error at line %lu: %s",
+            static_cast<unsigned long>(XML_GetCurrentLineNumber(feed->parser)), XML_ErrorString(err));
     feed->xmlFailed = true;
     return false;
   }
@@ -190,8 +190,7 @@ bool expatUtf8Sink(void* ctx, const char* utf8, size_t len) {
 
 class TranscoderPrintAdapter final : public Print {
  public:
-  TranscoderPrintAdapter(Fb2CharsetTranscoder& transcoder, ExpatFeedCtx& feed)
-      : transcoder_(transcoder), feed_(feed) {}
+  TranscoderPrintAdapter(Fb2CharsetTranscoder& transcoder, ExpatFeedCtx& feed) : transcoder_(transcoder), feed_(feed) {}
 
   size_t write(uint8_t b) override { return write(&b, 1); }
 
@@ -496,10 +495,9 @@ struct Fb2MetaProbe {
           }
         }
       } else if (equalsIgnoreCase(tag, "book-title") ||
-                 (self->authorDepth >= 0 && (equalsIgnoreCase(tag, "first-name") ||
-                                             equalsIgnoreCase(tag, "middle-name") ||
-                                             equalsIgnoreCase(tag, "last-name") ||
-                                             equalsIgnoreCase(tag, "nickname")))) {
+                 (self->authorDepth >= 0 &&
+                  (equalsIgnoreCase(tag, "first-name") || equalsIgnoreCase(tag, "middle-name") ||
+                   equalsIgnoreCase(tag, "last-name") || equalsIgnoreCase(tag, "nickname")))) {
         self->currentTag = std::string(tag);
       }
       return;
@@ -870,9 +868,8 @@ struct Fb2Builder {
         return;
       }
       if (equalsIgnoreCase(tag, "book-title") || equalsIgnoreCase(tag, "lang") ||
-          (self->authorDepth >= 0 &&
-           (equalsIgnoreCase(tag, "first-name") || equalsIgnoreCase(tag, "middle-name") ||
-            equalsIgnoreCase(tag, "last-name") || equalsIgnoreCase(tag, "nickname")))) {
+          (self->authorDepth >= 0 && (equalsIgnoreCase(tag, "first-name") || equalsIgnoreCase(tag, "middle-name") ||
+                                      equalsIgnoreCase(tag, "last-name") || equalsIgnoreCase(tag, "nickname")))) {
         self->metaTag = std::string(tag);
       }
       return;
@@ -891,9 +888,8 @@ struct Fb2Builder {
         } else if (self->sectionDepth == 2 && curBytes >= NESTED_SECTION_SPLIT_BYTES && self->currentSpineHasContent) {
           if (!self->openNewPrimarySpine()) return;
         }
-        self->pendingSectionAnchor = (idAttr && idAttr[0] != '\0')
-                                         ? std::string(idAttr)
-                                         : ("sec_" + std::to_string(self->anchorCounter++));
+        self->pendingSectionAnchor =
+            (idAttr && idAttr[0] != '\0') ? std::string(idAttr) : ("sec_" + std::to_string(self->anchorCounter++));
         self->registerAnchor(self->pendingSectionAnchor);
       } else {
         // Notes section target.

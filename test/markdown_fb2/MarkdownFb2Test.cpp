@@ -23,24 +23,24 @@ namespace {
 
 int gFailures = 0;
 
-#define EXPECT_TRUE(cond)                                                                      \
-  do {                                                                                         \
-    if (!(cond)) {                                                                             \
-      std::cerr << "FAIL " << __FILE__ << ":" << __LINE__ << ": expected " #cond "\n";        \
-      gFailures++;                                                                             \
-    }                                                                                          \
+#define EXPECT_TRUE(cond)                                                              \
+  do {                                                                                 \
+    if (!(cond)) {                                                                     \
+      std::cerr << "FAIL " << __FILE__ << ":" << __LINE__ << ": expected " #cond "\n"; \
+      gFailures++;                                                                     \
+    }                                                                                  \
   } while (0)
 
 #define EXPECT_FALSE(cond) EXPECT_TRUE(!(cond))
 
-#define EXPECT_EQ(a, b)                                                                        \
-  do {                                                                                         \
-    const auto va = (a);                                                                       \
-    const auto vb = (b);                                                                       \
-    if (!(va == vb)) {                                                                         \
+#define EXPECT_EQ(a, b)                                                                                   \
+  do {                                                                                                    \
+    const auto va = (a);                                                                                  \
+    const auto vb = (b);                                                                                  \
+    if (!(va == vb)) {                                                                                    \
       std::cerr << "FAIL " << __FILE__ << ":" << __LINE__ << ": expected " << va << " == " << vb << "\n"; \
-      gFailures++;                                                                             \
-    }                                                                                          \
+      gFailures++;                                                                                        \
+    }                                                                                                     \
   } while (0)
 
 class StringPrint final : public Print {
@@ -97,8 +97,8 @@ void appendU32(std::vector<uint8_t>& out, uint32_t v) {
 }
 
 void writeDeflatedZip(const std::string& sdPath, const std::string& entryName, const std::string& payload) {
-  const uint32_t crc = static_cast<uint32_t>(crc32(0L, reinterpret_cast<const Bytef*>(payload.data()),
-                                                   static_cast<uInt>(payload.size())));
+  const uint32_t crc = static_cast<uint32_t>(
+      crc32(0L, reinterpret_cast<const Bytef*>(payload.data()), static_cast<uInt>(payload.size())));
   std::vector<uint8_t> compressed(payload.size() + 64);
   z_stream zs{};
   EXPECT_EQ(deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY), Z_OK);
@@ -185,8 +185,8 @@ void testFb2CharsetTranscoder() {
   // 1. Windows-1251 fed in tiny 1-byte chunks with XML encoding rewrite.
   std::string win1251Xml = "<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<p>";
   // "Привет, мир! Ёжик" in Windows-1251:
-  const unsigned char cp1251Text[] = {0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, ',', ' ', 0xEC, 0xE8, 0xF0, '!', ' ',
-                                      0xA8, 0xE6, 0xE8, 0xEA};
+  const unsigned char cp1251Text[] = {0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, ',',  ' ', 0xEC,
+                                      0xE8, 0xF0, '!',  ' ',  0xA8, 0xE6, 0xE8, 0xEA};
   win1251Xml.append(reinterpret_cast<const char*>(cp1251Text), sizeof(cp1251Text));
   win1251Xml += "</p>";
 
@@ -237,7 +237,8 @@ void testMarkdownReader() {
   // Fake cover PNG (1x1 minimal valid header) + local diagram
   const unsigned char pngStub[] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
   writeWholeFile("/books/md/cover.png", std::string_view(reinterpret_cast<const char*>(pngStub), sizeof(pngStub)));
-  writeWholeFile("/books/md/img/diagram.png", std::string_view(reinterpret_cast<const char*>(pngStub), sizeof(pngStub)));
+  writeWholeFile("/books/md/img/diagram.png",
+                 std::string_view(reinterpret_cast<const char*>(pngStub), sizeof(pngStub)));
 
   const std::string mdPath = "/books/md/guide.markdown";
   const std::string mdCache = "/.crosspoint/md_test";
@@ -345,7 +346,8 @@ void testFb2AndFb2ZipReader() {
       "  <section>\n"
       "   <title><p>Глава 1</p></title>\n"
       "   <epigraph><p>To the stars</p><text-author>Author</text-author></epigraph>\n"
-      "   <p>Main text with footnote<a l:href=\"#fn1\" type=\"note\">[1]</a> and untyped<a l:href=\"#fn2\">[2]</a>.</p>\n"
+      "   <p>Main text with footnote<a l:href=\"#fn1\" type=\"note\">[1]</a> and untyped<a "
+      "l:href=\"#fn2\">[2]</a>.</p>\n"
       "   <poem><stanza><v>Line one</v><v>Line two</v></stanza></poem>\n"
       "   <table><tr><th>Col</th><td>Val</td></tr></table>\n"
       "   <image l:href=\"#inline_id\" alt=\"Figure 1\"/>\n"
@@ -358,8 +360,12 @@ void testFb2AndFb2ZipReader() {
       "  <section id=\"fn1\"><title><p>1</p></title><p>First footnote explanation.</p></section>\n"
       "  <section id=\"fn2\"><title><p>2</p></title><p>Second footnote explanation.</p></section>\n"
       " </body>\n"
-      " <binary id=\"cover_id\" content-type=\"application/octet-stream\">" + pngB64 + "</binary>\n"
-      " <binary id=\"inline_id\" content-type=\"image/png\">" + pngB64 + "</binary>\n"
+      " <binary id=\"cover_id\" content-type=\"application/octet-stream\">" +
+      pngB64 +
+      "</binary>\n"
+      " <binary id=\"inline_id\" content-type=\"image/png\">" +
+      pngB64 +
+      "</binary>\n"
       "</FictionBook>\n";
 
   // 1. Test real DEFLATED .fb2.zip archive.
@@ -422,7 +428,8 @@ void testFb2AndFb2ZipReader() {
   std::string cp1251Payload =
       "<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n"
       "<FictionBook><description><title-info>"
-      "<author><first-name>\xC0\xED\xED\xE0</first-name><last-name>\xCA\xE0\xF0\xE5\xED\xE8\xED\xE0</last-name></author>"
+      "<author><first-name>\xC0\xED\xED\xE0</first-name><last-name>\xCA\xE0\xF0\xE5\xED\xE8\xED\xE0</last-name></"
+      "author>"
       "<book-title>\xD0\xEE\xEC\xE0\xED</book-title>"
       "</title-info></description>"
       "<body><section><title><p>\xD7\xE0\xF1\xF2\xFC 1</p></title>"

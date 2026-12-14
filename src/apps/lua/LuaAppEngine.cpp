@@ -9,8 +9,8 @@
 #include <InkadeArena.h>
 
 #include <algorithm>
-#include <ctime>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -532,11 +532,10 @@ int lUiPickFile(lua_State* L) {
     }
   }
   char outPath[256] = {};
-  const int32_t rc =
-      (ref && ref->api)
-          ? ref->api->uiPickFile(ref->ctx, startDir, ptrs.empty() ? nullptr : ptrs.data(),
-                                 static_cast<int32_t>(ptrs.size()), outPath, sizeof(outPath))
-          : INK_ERR_INVALID_ARG;
+  const int32_t rc = (ref && ref->api)
+                         ? ref->api->uiPickFile(ref->ctx, startDir, ptrs.empty() ? nullptr : ptrs.data(),
+                                                static_cast<int32_t>(ptrs.size()), outPath, sizeof(outPath))
+                         : INK_ERR_INVALID_ARG;
   if (rc < 0) {
     lua_pushnil(L);
     if (rc == INK_ERR_PERMISSION_DENIED) {
@@ -571,9 +570,8 @@ int lStorageKvSet(lua_State* L) {
   const char* key = luaL_checkstring(L, 1);
   size_t len = 0;
   const char* val = luaL_checklstring(L, 2, &len);
-  const bool ok = (ref && ref->ctx && ref->ctx->sandboxFs)
-                      ? ref->ctx->sandboxFs->kvSet(key, std::string_view(val, len))
-                      : false;
+  const bool ok =
+      (ref && ref->ctx && ref->ctx->sandboxFs) ? ref->ctx->sandboxFs->kvSet(key, std::string_view(val, len)) : false;
   lua_pushboolean(L, ok);
   return 1;
 }
@@ -982,11 +980,11 @@ void LuaAppEngine::registerInkNamespace() {
 
   // ink.gfx
   static constexpr luaL_Reg kGfxFuncs[] = {
-      {"clear", lGfxClear},       {"pixel", lGfxPixel},
-      {"getPixel", lGfxGetPixel}, {"line", lGfxLine},
-      {"rect", lGfxRect},         {"roundRect", lGfxRoundRect},
-      {"circle", lGfxCircle},     {"triangle", lGfxTriangle},
-      {"text", lGfxText},         {"measureText", lGfxMeasureText},
+      {"clear", lGfxClear},         {"pixel", lGfxPixel},
+      {"getPixel", lGfxGetPixel},   {"line", lGfxLine},
+      {"rect", lGfxRect},           {"roundRect", lGfxRoundRect},
+      {"circle", lGfxCircle},       {"triangle", lGfxTriangle},
+      {"text", lGfxText},           {"measureText", lGfxMeasureText},
       {"loadImage", lGfxLoadImage}, {"drawImage", lGfxDrawImage},
       {nullptr, nullptr},
   };
@@ -995,24 +993,16 @@ void LuaAppEngine::registerInkNamespace() {
 
   // ink.input
   static constexpr luaL_Reg kInputFuncs[] = {
-      {"isPressed", lInputIsPressed},
-      {"heldMs", lInputHeldMs},
-      {"rawFrontButtons", lInputRawFrontButtons},
-      {"hasTouch", lInputHasTouch},
-      {"accel", lInputAccel},
-      {nullptr, nullptr},
+      {"isPressed", lInputIsPressed}, {"heldMs", lInputHeldMs}, {"rawFrontButtons", lInputRawFrontButtons},
+      {"hasTouch", lInputHasTouch},   {"accel", lInputAccel},   {nullptr, nullptr},
   };
   luaL_newlib(L_, kInputFuncs);
   lua_setfield(L_, -2, "input");
 
   // ink.ui
   static constexpr luaL_Reg kUiFuncs[] = {
-      {"toast", lUiToast},
-      {"confirm", lUiConfirm},
-      {"menu", lUiMenu},
-      {"promptText", lUiPromptText},
-      {"pickFile", lUiPickFile},
-      {nullptr, nullptr},
+      {"toast", lUiToast},           {"confirm", lUiConfirm},   {"menu", lUiMenu},
+      {"promptText", lUiPromptText}, {"pickFile", lUiPickFile}, {nullptr, nullptr},
   };
   luaL_newlib(L_, kUiFuncs);
   lua_setfield(L_, -2, "ui");

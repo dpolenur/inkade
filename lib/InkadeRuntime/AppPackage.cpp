@@ -213,8 +213,7 @@ std::vector<AppManifest> AppPackage::scanInstalledApps(const char* appsRoot) {
     const bool isDir = entry.isDirectory();
     if (entry.isOpen()) entry.close();
 
-    if (nameBuf[0] == '\0' || nameBuf[0] == '.' || std::strcmp(nameBuf, ".") == 0 ||
-        std::strcmp(nameBuf, "..") == 0) {
+    if (nameBuf[0] == '\0' || nameBuf[0] == '.' || std::strcmp(nameBuf, ".") == 0 || std::strcmp(nameBuf, "..") == 0) {
       continue;
     }
     if (!isDir && !hasIkdExtension(nameBuf)) {

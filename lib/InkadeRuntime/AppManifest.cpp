@@ -32,8 +32,8 @@ bool isValidAppId(std::string_view id) {
   if (id == "." || id == "..") return false;
   if (id.find("..") != std::string_view::npos) return false;
   for (unsigned char c : id) {
-    const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' ||
-                    c == '_' || c == '-';
+    const bool ok =
+        (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
     if (!ok) return false;
   }
   return true;

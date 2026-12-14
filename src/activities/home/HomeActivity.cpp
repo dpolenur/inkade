@@ -164,8 +164,7 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
     const bool isPlainTxt = Txt::isPlainTxt(book.path);
     const bool isMarkdown = FsHelpers::hasMarkdownExtension(book.path);
     if (isPlainTxt || isMarkdown) {
-      const auto coverPath =
-          isMarkdown ? Markdown::findCoverImage(book.path) : Txt::findCompanionCoverImage(book.path);
+      const auto coverPath = isMarkdown ? Markdown::findCoverImage(book.path) : Txt::findCompanionCoverImage(book.path);
       if (coverPath.empty()) {
         gridCoverFailures.push_back(book.path);
         book.coverBmpPath.clear();
@@ -603,8 +602,8 @@ void HomeActivity::render(RenderLock&&) {
                           std::bind(&HomeActivity::storeCoverBuffer, this), continueReadingProgress);
 
   // Build menu items dynamically
-  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_APPS_GAMES), tr(STR_FILE_TRANSFER),
-                                        tr(STR_SETTINGS_TITLE)};
+  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_APPS_GAMES),
+                                        tr(STR_FILE_TRANSFER), tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Apps, Transfer, Settings};
 
   if (slotItem() != HomeMenuItem::NONE) {

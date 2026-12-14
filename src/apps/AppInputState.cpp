@@ -175,9 +175,7 @@ void AppInputState::acknowledgeEscapeOverlay(const MappedInputManager& mappedInp
   }
 }
 
-bool AppInputState::isDown(InkButton btn) const {
-  return (btn >= 0 && btn < INK_BTN_COUNT) ? down_[btn] : false;
-}
+bool AppInputState::isDown(InkButton btn) const { return (btn >= 0 && btn < INK_BTN_COUNT) ? down_[btn] : false; }
 
 bool AppInputState::wasJustPressed(InkButton btn) const {
   return (btn >= 0 && btn < INK_BTN_COUNT) ? justPressed_[btn] : false;

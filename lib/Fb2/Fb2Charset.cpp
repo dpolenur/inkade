@@ -22,8 +22,8 @@ bool equalsIgnoreCase(std::string_view a, std::string_view b) {
 }
 
 bool isValidXmlChar(uint32_t cp) {
-  return cp == 0x09 || cp == 0x0A || cp == 0x0D || (cp >= 0x20 && cp <= 0xD7FF) ||
-         (cp >= 0xE000 && cp <= 0xFFFD) || (cp >= 0x10000 && cp <= 0x10FFFF);
+  return cp == 0x09 || cp == 0x0A || cp == 0x0D || (cp >= 0x20 && cp <= 0xD7FF) || (cp >= 0xE000 && cp <= 0xFFFD) ||
+         (cp >= 0x10000 && cp <= 0x10FFFF);
 }
 
 // clang-format off
@@ -118,15 +118,24 @@ uint32_t mapSingleByte(Fb2CharsetTranscoder::Encoding enc, uint8_t b) {
       return kKoi8R[b - 0x80];
     case Fb2CharsetTranscoder::Encoding::Koi8U:
       switch (b) {
-        case 0xA4: return 0x0454;
-        case 0xA6: return 0x0456;
-        case 0xA7: return 0x0457;
-        case 0xAD: return 0x0491;
-        case 0xB4: return 0x0404;
-        case 0xB6: return 0x0406;
-        case 0xB7: return 0x0407;
-        case 0xBD: return 0x0490;
-        default: return kKoi8R[b - 0x80];
+        case 0xA4:
+          return 0x0454;
+        case 0xA6:
+          return 0x0456;
+        case 0xA7:
+          return 0x0457;
+        case 0xAD:
+          return 0x0491;
+        case 0xB4:
+          return 0x0404;
+        case 0xB6:
+          return 0x0406;
+        case 0xB7:
+          return 0x0407;
+        case 0xBD:
+          return 0x0490;
+        default:
+          return kKoi8R[b - 0x80];
       }
     case Fb2CharsetTranscoder::Encoding::Cp866:
       return kCp866[b - 0x80];
@@ -150,11 +159,9 @@ std::string asciiDeclFromUtf16(std::string_view raw, size_t offset, bool littleE
   std::string out;
   const size_t limit = std::min(raw.size(), offset + maxBytes);
   for (size_t i = offset; i + 1 < limit; i += 2) {
-    const uint16_t u = littleEndian
-                           ? static_cast<uint16_t>(static_cast<uint8_t>(raw[i]) |
-                                                   (static_cast<uint8_t>(raw[i + 1]) << 8))
-                           : static_cast<uint16_t>((static_cast<uint8_t>(raw[i]) << 8) |
-                                                   static_cast<uint8_t>(raw[i + 1]));
+    const uint16_t u =
+        littleEndian ? static_cast<uint16_t>(static_cast<uint8_t>(raw[i]) | (static_cast<uint8_t>(raw[i + 1]) << 8))
+                     : static_cast<uint16_t>((static_cast<uint8_t>(raw[i]) << 8) | static_cast<uint8_t>(raw[i + 1]));
     if (u < 0x80) {
       out.push_back(static_cast<char>(u));
       if (u == '>' && out.size() >= 2 && out[out.size() - 2] == '?') break;

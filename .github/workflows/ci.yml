@@ -2,8 +2,9 @@ name: CI (build)
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, inkade]
   pull_request:
+    branches: [develop, inkade]
 
 permissions:
   contents: read

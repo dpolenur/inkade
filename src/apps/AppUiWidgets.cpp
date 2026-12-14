@@ -432,7 +432,7 @@ bool AppUiWidgets::promptText(const char* title, const char* initial, size_t max
   bool accepted = false;
 
   while (true) {
-    const VirtualKey (*rows)[10] = symbols ? kSymbolRows : (shifted ? kUpperRows : kLowerRows);
+    const VirtualKey(*rows)[10] = symbols ? kSymbolRows : (shifted ? kUpperRows : kLowerRows);
     const int w = renderer_.getScreenWidth();
     const int h = renderer_.getScreenHeight();
     const int margin = 12;

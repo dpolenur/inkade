@@ -167,8 +167,8 @@ void AppLauncherActivity::onRowLongPress(int index) { showAppActions(index); }
 
 void AppLauncherActivity::showAppInfo(const AppManifest& appManifest) {
   infoTitle_ = appManifest.name;
-  infoBody_ = "ID: " + appManifest.id + "\nRuntime: " + appManifest.runtimeLabel() + "\nVersion: " +
-              appManifest.version + "\nMemory Limit: " + std::to_string(appManifest.memoryLimitKb) +
+  infoBody_ = "ID: " + appManifest.id + "\nRuntime: " + appManifest.runtimeLabel() +
+              "\nVersion: " + appManifest.version + "\nMemory Limit: " + std::to_string(appManifest.memoryLimitKb) +
               " KB\nPermissions: " + formatAppPermissions(appManifest.permissions);
   if (!appManifest.description.empty()) {
     infoBody_ += "\n\n" + appManifest.description;
@@ -271,7 +271,8 @@ bool AppLauncherActivity::handleCustomInput() {
 
   if (showingInfoModal_) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Back) ||
-        mappedInput.wasReleased(MappedInputManager::Button::Confirm) || mappedInput.wasSwipe() != MappedInputManager::SwipeDir::None) {
+        mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
+        mappedInput.wasSwipe() != MappedInputManager::SwipeDir::None) {
       showingInfoModal_ = false;
       requestUpdate();
     }
