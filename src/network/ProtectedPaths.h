@@ -5,12 +5,9 @@
 
 #include <string>
 
-// Web requests and plugins must not read or write device credential files.
-// Dashboard feeds may include tokens. Prefixes cover backup and temporary files too.
-namespace protectedpaths {
+#include "../../lib/InkadeRuntime/SensitivePaths.h"
 
-inline constexpr const char* SENSITIVE_FILES[] = {"/.crosspoint/wifi.json", "/.crosspoint/opds.json",
-                                                  "/.crosspoint/koreader.json", "/.crosspoint/dashboard."};
+namespace protectedpaths {
 
 // SdFat also opens a name by its generated 8.3 alias (".crosspoint" is
 // CROSSP~1), which no spelling check can map back to the long name.

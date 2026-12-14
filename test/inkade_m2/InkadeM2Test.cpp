@@ -174,8 +174,8 @@ void testManifestAndPackages(const std::string& root) {
   AppManifest m;
   std::string err;
 
-  assert(!parseAppManifestJson("{\"id\":\"../evil\",\"name\":\"X\",\"runtime\":\"lua\",\"entry\":\"main.lua\"}", m,
-                               err));
+  assert(
+      !parseAppManifestJson("{\"id\":\"../evil\",\"name\":\"X\",\"runtime\":\"lua\",\"entry\":\"main.lua\"}", m, err));
   assert(!parseAppManifestJson(
       "{\"id\":\"good.id\",\"name\":\"X\",\"runtime\":\"lua\",\"entry\":\"main.lua\",\"inkadeMinApi\":99}", m, err));
   assert(parseAppManifestJson(
@@ -235,6 +235,11 @@ void testSandboxFs(const std::string& root) {
   assert(outPath == "/.crosspoint/appdata/com.inkade.sandbox_test/saves/slot1.dat");
   assert(sfs.isSensitiveExternalPath("/.crosspoint/wifi.json"));
   assert(sfs.isSensitiveExternalPath("/CROSSP~1/opds.json"));
+  assert(sfs.isSensitiveExternalPath("/.crosspoint/dashboard.json"));
+  assert(sfs.isSensitiveExternalPath("/.crosspoint/DASHBOARD.pem"));
+  assert(sfs.isSensitiveExternalPath("/.crosspoint/dashboard.json.tmp"));
+  assert(sfs.isSensitiveExternalPath("/.crosspoint/./dashboard.json"));
+  assert(!sfs.isSensitiveExternalPath("/books/guide.md"));
 
   // KV persistence across instances
   assert(sfs.kvSet("high_score", "9001"));

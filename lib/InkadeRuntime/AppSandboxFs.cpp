@@ -9,10 +9,9 @@
 #include <vector>
 
 #include "AppManifest.h"
+#include "SensitivePaths.h"
 
 namespace {
-constexpr const char* kSensitiveFiles[] = {"/.crosspoint/wifi.json", "/.crosspoint/opds.json",
-                                           "/.crosspoint/koreader.json"};
 
 bool isShortAliasSegment(std::string_view seg) {
   while (!seg.empty() && seg.front() == ' ') seg.remove_prefix(1);
@@ -123,7 +122,7 @@ bool AppSandboxFs::isSensitiveExternalPath(std::string_view absPath) const {
     pos = next + 1;
   }
 
-  for (const char* sensitive : kSensitiveFiles) {
+  for (const char* sensitive : protectedpaths::SENSITIVE_FILES) {
     if (startsWithCaseInsensitive(canon, sensitive)) return true;
   }
   return false;
