@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this bug! Please fill out the details below.
+        Include the installation method and exact model. Remove credentials, private data and book content from logs and screenshots. Keep SD configuration files and flash backups private.
 
   - type: dropdown
     id: device
@@ -41,7 +41,6 @@ body:
     attributes:
       label: Describe the Bug
       description: A clear and concise description of what the bug is.
-      placeholder:
     validations:
       required: true
 

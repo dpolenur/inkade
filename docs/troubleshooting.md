@@ -1,5 +1,13 @@
 # Inkade troubleshooting
 
+### A firmware update fails or Apps & Games disappears
+
+Check the [flashing guide](FLASHING.md). Verify the exact board, application image and custom installer choice. Record any validation error before attempting recovery. The upstream update feed can replace Inkade.
+
+### A dashboard stays on the sleep image
+
+Try a partly charged reader with external power detected. Enable USB dashboard, wake the reader and put it to sleep again. Check `/dashboard/main.lua` and the bitmap in the [offline example](../examples/dashboards/README.md). For missing feed values check the [network setup](inkade/DASHBOARD.md). Never post your configuration or private keys.
+
 ### An app does not appear
 
 A loose `/apps/main.lua` or `/apps/main.wasm` will not appear. You can fix this without making an `.ikd`.
@@ -73,5 +81,7 @@ Save Wi-Fi credentials first. If the developer server owns a hotspot, stop it be
 4. Choose to save the new password
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/troubleshooting.md)

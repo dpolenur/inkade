@@ -1,5 +1,7 @@
 ## Development Environment Awareness
 
+Follow [Inkade setup](../../docs/contributing/getting-started.md) and run the WSL wrapper sequentially. Keep build artifacts and emulator binaries local. The checkout and the generated build mirror must be different directories.
+
 ### Platform Detection
 
 Use the session's `uname -s`: `MINGW64_NT-*` is Windows Git Bash,

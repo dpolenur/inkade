@@ -1,5 +1,7 @@
 # Inkade activity lifecycle and rendering
 
+For Inkade's foreground app lifecycle and the transition into powered sleep, see the [runtime architecture](inkade/ARCHITECTURE.md). The dashboard runs after foreground shutdown in [main.cpp](../src/main.cpp).
+
 This document explains the refactoring from the original per-activity render task model to the centralized `ActivityManager` introduced in [PR #1016](https://github.com/crosspoint-reader/crosspoint-reader/pull/1016). It covers the architectural differences, what changed for activity authors, and the FreeRTOS task and locking model that underpins the system.
 
 ## Overview of Changes
@@ -452,5 +454,7 @@ void MyActivity::doNetworkStuff() {
 ```
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/activity-manager.md)

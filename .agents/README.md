@@ -1,4 +1,6 @@
-# CrossPoint Reader agent instructions
+# Inkade agent instructions
+
+Start with the [maintainer handoff](../docs/inkade/HANDOFF.md). The [root guide](../AGENTS.md) defines the Inkade hardware and WSL workflow. References to other upstream boards apply only when reading shared code.
 
 The root `AGENTS.md` is the always-loaded policy and router. Detailed repository facts live in `rules/`; reusable procedures and review axes live in `skills/`.
 

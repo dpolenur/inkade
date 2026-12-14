@@ -2,9 +2,10 @@
 
 Start with an [Inkade build for your board](README.md#hardware). This guide uses the Xteink X4 Classic controls. Touch and lighting options depend on your hardware.
 
-**New to Inkade?** [Install cartridges](#apps-and-games), [open a Markdown or FictionBook2 book](#books-and-notes), or [check the controls](docs/controls.md).
+**New to Inkade?** [Flash the reader](#install-or-update-inkade), [install cartridges](#apps-and-games), [open a Markdown or FictionBook2 book](#books-and-notes), or [check the controls](docs/controls.md).
 
 - [Inkade User Guide](#inkade-user-guide)
+  - [Install or update Inkade](#install-or-update-inkade)
   - [1. Hardware Overview](#1-hardware-overview)
     - [Button Layout](#button-layout)
     - [Taking a Screenshot](#taking-a-screenshot)
@@ -55,6 +56,17 @@ Start with an [Inkade build for your board](README.md#hardware). This guide uses
     - [5.3 Clippings and Highlights](#53-clippings-and-highlights)
   - [6. Current Limitations \& Roadmap](#6-current-limitations--roadmap)
   - [7. Troubleshooting Issues \& Escaping Bootloop](#7-troubleshooting-issues--escaping-bootloop)
+
+## Install or update Inkade
+
+Check the [board list](README.md#hardware) and [full flashing guide](docs/FLASHING.md) first. Back up the entire SD card, charge the reader and use a USB data cable. The X4 Classic uses `x4c` and the X4 Pro uses `x4pro`. The original ESP32-C3 X4 cannot run these images.
+
+1. [Build the correct board image](docs/contributing/getting-started.md) or use a matching asset from [Inkade releases](https://github.com/dpolenur/inkade/releases) if available. For a Classic build choose `.pio/build/x4c/firmware.bin`. The merged `firmware.factory.bin` contains boot files and does not belong in the custom app picker.
+2. Open the [CrossPoint installer](https://crosspointreader.com/install) in desktop Chrome or Edge. Select **XTEINK → X4 Classic** or **X4 Pro**, then **Advanced options → Custom .bin**. Select the Inkade application file and connect to the reader’s USB serial port.
+3. Keep the cable connected until the installer finishes. Follow the restart prompt. If model or partition validation fails, stop and [check the device and image](docs/fix-bricked-xteink.md).
+4. Verify **Apps & Games** appears on Home. Check **Settings → System → About**, open a book and test sleep and wake. [Starter apps](cartridges/m4/README.md) and [dashboard examples](examples/dashboards/README.md) go on the SD card separately.
+
+For a later update on compatible readers, copy the matching `firmware.bin` to the card and select **Settings → System → SD Card Firmware Update**. Confirm only after validation succeeds. Keep power connected throughout. **Check for Updates** currently queries upstream CrossPoint releases. Use an Inkade file to keep Inkade features.
 
 ## 1. Hardware Overview
 
@@ -823,9 +835,9 @@ See the [Inkade roadmap](docs/inkade/ROADMAP.md) for tested builds and open devi
 
 ## 7. Troubleshooting Issues & Escaping Bootloop
 
-If an issue or crash is encountered while using Inkade, feel free to raise an issue ticket and attach the logs.
+Report a reproducible problem in [Inkade issues](https://github.com/dpolenur/inkade/issues). Include your exact board, version and steps. Remove tokens, network details, private book content and personal data before sharing any logs or screenshots.
 
-**Crash reports on SD card:** After a crash, Inkade automatically saves a crash report to the SD card (no USB connection needed). Check the root of the SD card for a crash log file and include it with any bug report.
+**Crash reports on SD card:** After a crash, Inkade automatically saves a crash report to the SD card (no USB connection needed). Check the root of the SD card for a crash log file and share only the relevant redacted lines.
 
 **Serial monitor logs:** For more detailed debugging, connect the device to a computer and run the custom debugging monitor script (requires Python 3 with `pyserial`, `colorama`, and `matplotlib`; install via `pip3 install pyserial colorama matplotlib`):
 

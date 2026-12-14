@@ -2,13 +2,14 @@
 
 Inkade is a fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader). It keeps the book reader and adds a way to run your own apps and games from the SD card. The tradeoff is hardware support. Inkade targets seven ESP32-S3 boards with 8 MB PSRAM.
 
-This comparison uses [CrossPoint at the fork point, 83e76c76](https://github.com/crosspoint-reader/crosspoint-reader/tree/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23) and [Inkade through M4](inkade/ROADMAP.md). Later CrossPoint releases may differ.
+This comparison uses [CrossPoint at the fork point, 83e76c76](https://github.com/crosspoint-reader/crosspoint-reader/tree/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23) and [Inkade through the dashboard update](inkade/ROADMAP.md). Later CrossPoint releases may differ.
 
 ## What changes for readers
 
-| Task | CrossPoint at the fork point | Inkade through M4 |
+| Task | CrossPoint at the fork point | Inkade |
 | --- | --- | --- |
 | Choose a device | Includes ESP32-C3 X3/X4, ESP32-C61 OnePage and ESP32-S3 profiles. | ESP32-S3 only. X4 Classic is the primary button-only target. X4 Pro has a separate build. |
+| Personalize sleep | See the [original sleep options](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/USER_GUIDE.md). | [Separate reading and non-reading layouts](inkade/SLEEP_LAYOUTS.md), restricted Lua screens and optional [powered dashboards](inkade/DASHBOARD.md). |
 | Read Markdown | Opens `.md` through the [text conversion path](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/lib/Txt/Txt.cpp). | Renders `.md` and `.markdown` with headings, navigation, tables, code blocks, task lists and relative images. |
 | Read FictionBook2 | The [book file filter](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/lib/FsHelpers/FsHelpers.cpp) does not list FB2. | Opens `.fb2` and `.fb2.zip` directly, with metadata, covers, sections and notes. |
 | Add software | SD plugins provide catalog and browser integrations. Interactive apps were [outside the reader’s scope](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/SCOPE.md). | Keeps SD plugins and adds **Apps & Games** for cartridges that run directly on the reader. |
@@ -33,6 +34,10 @@ Inkade runs one foreground cartridge at a time. Lua 5.4 and the WAMR interpreter
 
 Start with [Make your first cartridge](inkade/MAKE_A_CARTRIDGE.md), including [prompts for AI coding agents](inkade/MAKE_A_CARTRIDGE.md#prompts-for-an-ai-coding-agent).
 
+## Switching firmware
+
+Use the [Inkade flashing guide](FLASHING.md) to select the correct application image. Choosing a standard release on the upstream installer or accepting an upstream update can replace Inkade. Back up the card before switching.
+
 ## What stays familiar
 
 - EPUB, TXT and XTC reading, bookmarks, clippings, dictionaries and SD fonts remain part of the reader. See the [user guide](../USER_GUIDE.md).
@@ -40,3 +45,7 @@ Start with [Make your first cartridge](inkade/MAKE_A_CARTRIDGE.md), including [p
 - The SD card still uses `/.crosspoint/`. Back it up before switching firmware. Inkade also stores cartridge saves in `/.crosspoint/appdata/<id>/`. Keep exported notes in your backup too.
 
 For the original reader’s instructions, see the [CrossPoint user guide at the fork point](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/USER_GUIDE.md).
+
+---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)

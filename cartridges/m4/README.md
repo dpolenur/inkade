@@ -1,5 +1,7 @@
 # Inkade starter cartridges
 
+New reader? [Install Inkade](../../docs/FLASHING.md) first. These are foreground apps. For powered sleep screens use the [dashboard gallery](../../examples/dashboards/README.md).
+
 Copy the six English-language [cartridges in apps](apps) to `/apps/` on the SD card. Use M4 firmware for Quick-Jot export. Open **Apps & Games** from Home. On the Classic, use the rocker for Up and Down, and the front buttons for Left, Right, Confirm and Back. Hold Back for the system menu.
 
 | Cartridge | Controls and goal |

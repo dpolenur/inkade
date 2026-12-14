@@ -1,7 +1,11 @@
 # Inkade documentation
 
+**Maintainers and AI agents** can start with the [handoff](inkade/HANDOFF.md), [repository instructions](../AGENTS.md) and [current verification record](inkade/ROADMAP.md).
+
 ## Using the reader
 
+- [Choose a firmware image and flash an X4 Classic or Pro](FLASHING.md)
+- [Sleep layout editor](inkade/SLEEP_LAYOUTS.md), [USB dashboard](inkade/DASHBOARD.md) and [three illustrated examples](../examples/dashboards/README.md)
 - [User guide](../USER_GUIDE.md) and [controls](controls.md)
 - [Starter cartridges and installation](../cartridges/m4/README.md)
 - [Dictionary](dictionary.md), [focus reading](focus-reading.md) and [SD fonts](sd-card-fonts.md)

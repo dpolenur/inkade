@@ -1,5 +1,7 @@
 ## Platform and Hardware Constraints
 
+Inkade builds only the [seven S3 profiles](../../README.md#hardware). Use [the measured baselines](../../docs/inkade/ROADMAP.md) for this fork. C3 and other hardware below describe inherited SDK constraints. Preserve shared renderer and HAL contracts.
+
 ### Hardware Specs
 
 * MCUs: ESP32-C3 (X3/X4, single-core RISC-V @ 160MHz), ESP32-S3

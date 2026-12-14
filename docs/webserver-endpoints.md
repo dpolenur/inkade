@@ -119,9 +119,7 @@ Response:
 Hidden dotfiles are omitted unless the device setting `showHiddenFiles` is
 enabled. `System Volume Information` and `XTCache` are always hidden/protected.
 
-The saved-credential stores (`/.crosspoint/wifi.json`, `opds.json`,
-`koreader.json`) can never be downloaded, uploaded, renamed, moved, deleted or
-written by a plugin over the network, however the path is spelled.
+[Protected paths](../src/network/ProtectedPaths.h) include `wifi.json`, `opds.json`, `koreader.json` and the `dashboard.` prefix under `/.crosspoint/`. This covers `dashboard.json` and `dashboard.pem`. Configure [dashboard feeds](inkade/DASHBOARD.md) directly on the card. The web file interface and plugins restrict access even when hidden files are visible.
 
 ### `GET /download`
 
@@ -784,5 +782,7 @@ actions run. Keep it open (browser tab or embedded webview) while jobs are
 queued; jobs enqueued with no page open stay pending until one opens.
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/webserver-endpoints.md)

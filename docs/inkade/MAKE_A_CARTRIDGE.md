@@ -1,5 +1,7 @@
 # Make your first Inkade cartridge
 
+Use this guide for **Apps & Games**. To draw during sleep, choose a [static script](SLEEP_LAYOUTS.md) or [powered dashboard](DASHBOARD.md) instead.
+
 For a custom sleep screen, use the [sleep Lua guide](SLEEP_LAYOUTS.md). Sleep scripts have a separate folder, callback and API.
 
 Build **Pocket Tally**, a small counter that remembers its value between launches. It runs offline on the reader. You need Inkade firmware, an SD card and a plain-text editor. **You can keep using the folder indefinitely.** The first two steps give you a working app. Step 3 is optional and makes a single `.ikd` file for sharing.
@@ -202,3 +204,7 @@ publish the archive or include personal data.
 | A change disappears after restarting | Check for the save warning, a changed ID, or a full or read-only SD card. |
 
 For inherited reader controls, see the [original CrossPoint controls guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md). The [Inkade SDK](APP_SDK.md) defines the cartridge APIs.
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)

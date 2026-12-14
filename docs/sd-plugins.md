@@ -259,7 +259,7 @@ JSON catalogs may also map `description`, `detail_author`, and `repository` for 
   "title": "Service Name",                  // menu label; defaults to folder name
 
   // Relative paths are in the plugin's own folder; absolute paths work too.
-  // The credential stores (wifi/opds/koreader .json) are refused.
+  // Device credentials and /.crosspoint/dashboard.* are protected.
   "token": {                                // omit for token-less catalogs
     "file": "token.json",                   // written by auth (either side)
     "path": "token"                         // dotted JSON path inside the file
@@ -636,5 +636,7 @@ gap, it does not suspend it. A book with a due date and no trustworthy clock
 at all refuses to open and asks for one Wi-Fi connection.
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/sd-plugins.md)

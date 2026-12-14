@@ -7,6 +7,7 @@ Inkade combines an e-ink reader with small, foreground apps and games on ESP32-S
 - **Reader firmware** owns book discovery, layout, navigation, file transfer and shared services. Markdown and FictionBook2 use the same reading experience as EPUB.
 - **App host** owns permissions, bounded PSRAM, mapped input, the escape menu, storage and e-ink updates. Keep touch optional for tasks that work on Classic.
 - **Cartridges** contain app-specific behavior. Try Lua for a small utility or game and Wasm for compiled logic. Use [M4](cartridges/m4/README.md) for examples.
+- **Sleep screens** render a [static layout](docs/inkade/SLEEP_LAYOUTS.md) on battery. The optional [USB dashboard](docs/inkade/DASHBOARD.md) runs a restricted script while power is detected. The firmware owns requests and keeps credentials outside Lua.
 - **SD plugins** integrate catalog and browser workflows. They use a [separate plugin contract](docs/sd-plugins.md).
 
 ## Limits

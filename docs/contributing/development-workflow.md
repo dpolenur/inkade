@@ -1,5 +1,7 @@
 # Inkade development workflow
 
+For a fresh session, use the [handoff](../inkade/HANDOFF.md). Keep sample API keys as placeholders. Exclude device backups, actual SD configurations, crash logs and build products from Git.
+
 Start from the current `inkade` branch. Check `git remote -v`, `git status -sb` and `git submodule status` before editing. Keep the SDK pinned unless you intend to update it.
 
 ## Choose the right layer
@@ -13,5 +15,7 @@ Start from the current `inkade` branch. Check `git remote -v`, `git status -sb` 
 Use `./bin/clang-format-fix -g` on modified C/C++ files before staging and inspect the resulting diff. Run [the relevant checks](testing-debugging.md). Include measured memory changes, device results and known limitations. Update the [roadmap](../inkade/ROADMAP.md) for a completed milestone. Target Inkade changes at this fork's `inkade` branch.
 
 ---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/development-workflow.md)

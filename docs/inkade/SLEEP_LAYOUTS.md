@@ -1,5 +1,7 @@
 # Sleep layouts and Lua
 
+Requires an [Inkade build](../FLASHING.md) with **Edit Sleep Layout**. The [reading card](../../sleep-screens/reading-card/) is a folder example.
+
 For a screen that refreshes over Wi-Fi while charging, see [USB dashboard](DASHBOARD.md). Normal sleep layouts below are static.
 
 Open **Settings → Display → Edit Sleep Layout**. Use the same buttons or touch controls as other settings. Changes save immediately. **Preview reader layout** uses the most recent book. **Preview other layout** shows what happens on Home, in Settings or in an app. Tap anywhere or press Back or Confirm to close the preview. The light panel stays closed during preview.
@@ -62,3 +64,7 @@ Keep the source within 8 KiB and the drawing list within 24 commands. The Lua VM
 ### Prompt for an AI assistant
 
 > Read docs/inkade/SLEEP_LAYOUTS.md and sleep-screens/reading-card/main.lua. Make a new plain folder sleep-screens/quiet with a main.lua that displays a short personal message and optional saved progress. Use only the sleep API, derive positions from ctx.height and handle a missing book, percentage or clock. Keep all strings within the documented limits. Explain how to install and preview the script on an X4 Classic.
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)

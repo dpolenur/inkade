@@ -57,7 +57,9 @@ Drop books into `c:\Dev\eink\inkade\fs_\books\` (and apps into `c:\Dev\eink\inka
 
 ## 2. Full ESP32-S3 Hardware Emulator (`serialx/eink-qemu`)
 
-Installed at `c:\Dev\eink\tools\eink-qemu\` (self-contained Windows binaries; no extra WSL packages required).
+Install [eink-qemu](https://github.com/serialx/eink-qemu) separately. The [launcher](../../scripts/inkade_qemu.py) checks `INKADE_QEMU_DIR`, then `../tools/eink-qemu` and `.tools/eink-qemu`. Point the variable to the directory containing `bin/`. For Windows binaries invoked from WSL, use a mounted path such as `/mnt/c/Dev/eink/tools/eink-qemu`. Direct PowerShell test commands assume the sibling tools folder. Adjust the executable path for your installation.
+
+Build `x4pro` first. The wrapper reuses a local binary when present. Pass `--rebuild` after code changes if you have not built it separately.
 
 ### Interactive QEMU Window
 ```powershell
@@ -73,14 +75,16 @@ python scripts/inkade_qemu.py gui --env x4pro --turbo
 ### Headless Boot, Screenshot & Heap Smoke Test
 ```powershell
 # Boots x4pro headless until Home screen settles, captures screenshot + heap report
-wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh qemu-smoke x4pro
+wsl bash scripts/wsl_build.sh qemu-smoke x4pro
 ```
 Artifacts are written to `.pio/qemu/smoke/` (`shots/boot.png`, console log, and heap stats).
 
 ## Cartridge regression checks
 
-Use the [M4 test commands](../../cartridges/m4/README.md) for the six installable cartridges. The [milestone record](ROADMAP.md) includes the M3 Wasm probe and heap comparisons. Simulator HTTP fixtures exercise response handling. Verify live Wi-Fi and panel behavior on the physical device.
+For [sleep layouts and powered dashboards](../contributing/testing-debugging.md#sleep-and-dashboard-regression), compare screenshots and confirm wake behavior. Use the [M4 test commands](../../cartridges/m4/README.md) for the six installable cartridges. The [milestone record](ROADMAP.md) includes the M3 Wasm probe and heap comparisons. Simulator HTTP fixtures exercise response handling. Verify live Wi-Fi and panel behavior on the physical device.
 
 ---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/testing-debugging.md)

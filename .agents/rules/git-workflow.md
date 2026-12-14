@@ -7,7 +7,7 @@ than assuming `origin` is a fork or that an `upstream` remote exists.
 
 ### Git Operation Rules
 
-- Integration and PR comparisons target `develop`, not `master` or remote HEAD.
+- Inkade integration and PR comparisons target `inkade`. The `develop` branch belongs to the upstream workflow.
 - Authorization follows [human ownership](../../AGENTS.md#human-ownership).
   Before an explicitly requested push, recheck remotes and use the destination
   specified by the human. Otherwise prefer the personal-fork remote (`fork`

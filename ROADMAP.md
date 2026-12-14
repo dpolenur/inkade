@@ -10,6 +10,8 @@ The [implementation roadmap](docs/inkade/ROADMAP.md) is the record of completed 
 | M3 | WAMR interpreter, guest SDK and fault recovery |
 | M4 | [Six installable cartridges](cartridges/m4/README.md) and confirmed Markdown export |
 
+After M4, [sleep layouts](docs/inkade/SLEEP_LAYOUTS.md) and the [USB dashboard](docs/inkade/DASHBOARD.md) added a separate sleep renderer, named Wi-Fi feeds and [three demo designs](examples/dashboards/README.md). See the [handoff](docs/inkade/HANDOFF.md) for next steps and the [flashing guide](docs/FLASHING.md) for hardware installation.
+
 Host and emulator checks cover M0–M4. The next verification step is the [physical X4 Classic checklist](docs/inkade/ROADMAP.md). The [requirements](docs/inkade/REQUIREMENTS.md) describe targets, including performance goals that need hardware measurements.
 
 ---

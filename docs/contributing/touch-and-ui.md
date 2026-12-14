@@ -1,5 +1,7 @@
 # Inkade touch and button UI development
 
+Run the [sleep preview regression](testing-debugging.md#sleep-and-dashboard-regression) when changing the Display menu, preview dismissal or power transitions. Check Classic buttons separately from Pro touch input.
+
 Use the X4 Classic as the button-only reference and the X4 Pro for touch. Keep both navigation paths usable. See the [app SDK](../inkade/APP_SDK.md) for controls inside guest cartridges.
 
 **There is one supported way to build a new screen: FreeInkUI, hosted through the firmware base classes below.** Touch hit-testing, tap highlighting, long-press, swipe scrolling, and button focus navigation all come from the shared stack; you never hand-roll coordinate math.
@@ -145,5 +147,7 @@ As with all input: never call the SDK `InputManager` or read GPIO directly. The 
 Run `bash scripts/wsl_build.sh sim-build` from WSL for Classic button tests. Use `bash scripts/wsl_build.sh x4pro` for touch tests in [eink-qemu](../inkade/EMULATORS.md). For wider panels such as the EEGO A4, check that touch bounds match the drawn controls and stay clear of the footer. The [board table](../../README.md#hardware) lists the seven supported build environments.
 
 ---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/touch-and-ui.md)

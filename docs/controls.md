@@ -2,6 +2,8 @@
 
 On X4 Classic, the front keys are **Back**, **Confirm**, **Left** and **Right**. The rocker moves the selection up and down. In **Apps & Games**, hold Confirm for actions. Inside an app, hold Back for 1.5 seconds for the system menu. See the [starter pack](../cartridges/m4/README.md) for individual controls.
 
+On external power, an enabled [USB dashboard](inkade/DASHBOARD.md) starts when you put the reader to sleep. Release Power, then press it again to resume. [Sleep layout previews](inkade/SLEEP_LAYOUTS.md) close with Back, Confirm or a tap.
+
 Open **Settings → Controls** to configure buttons and touch input. The available
 options depend on the device.
 
@@ -33,5 +35,7 @@ the default Tap action remains Home. Set Double Tap to Ignore if you want a
 single tap to act without waiting for a possible second tap.
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md)

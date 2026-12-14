@@ -1,5 +1,7 @@
 # Inkade SD card and cache formats
 
+Keep personal files separate from disposable caches. Back up `/.crosspoint/appdata/`, `/notes/`, `/sleep-screens/` and `/dashboard/`. Treat [dashboard configuration](inkade/DASHBOARD.md) under `/.crosspoint/` as private. The separate `sleep_frame.bin` is a temporary Quick Resume image.
+
 Inkade uses `/.crosspoint/` for compatibility. Back it up before troubleshooting. This directory includes app data as well as generated book caches.
 
 Both Lua and Wasm apps run from folders. A single `.ikd` archive is optional. Both formats require `app.json` and the entry file it names.
@@ -934,5 +936,7 @@ save; the current file path selects the store. Local book deletion cleans up all
 of these sidecars but preserves the independent `My Clippings.txt` export.
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/file-formats.md)

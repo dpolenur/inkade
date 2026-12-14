@@ -1,5 +1,7 @@
 # USB dashboard
 
+Requires [Inkade firmware](../FLASHING.md) with the USB dashboard setting. See the [maintainer handoff](HANDOFF.md) for implementation and test coverage.
+
 Use Inkade as a desk display while plugged in. **Settings → Display → USB dashboard (Wi-Fi)** is off by default. Once enabled, putting the reader to sleep manually or by inactivity on external power starts the dashboard. Plugging in during reading leaves the book open. A reader already in deep sleep may need a power-button wake before it can detect the cable.
 
 Inkade prepares the normal sleep image first. It turns the light off and stays awake to refresh the dashboard. Press Power again to restart into your book or Home. On unplug, it stops fetching, restores the saved monochrome sleep frame and enters normal deep sleep. The ordinary sleep setting still controls what is visible on battery, including Quick Resume. On X4 Classic and X4 Pro, Inkade uses the charging signal to detect power. When the battery reaches full charge, the dashboard may stop or fail to start even with the cable attached.
@@ -79,3 +81,7 @@ The test opens a guide, enters the dashboard without any feed configuration and 
 - Try a partly charged and a fully charged battery. Unplug during a fetch and between refreshes. After any blocking request finishes, the ordinary sleep image should return and stop changing. Repeat with book sync enabled, a slow SD card and both cold and warm book caches. Watch for a blank page or stale dashboard.
 - Check an HTTPS feed after a cold boot. Disconnect Wi-Fi, then restore it. Expect the warning to disappear on the next successful refresh. An incorrect CA must never allow a token-bearing request through.
 - Leave it running for several cycles. Look for resets, excess panel activity or a failure to wake. On EEGO A4 and Paper Mono also check that the panel controller idles between updates.
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)

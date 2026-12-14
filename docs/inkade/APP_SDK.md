@@ -1,5 +1,7 @@
 # Inkade — App & Game Developer SDK Specification (v1.0)
 
+This API is for foreground cartridges. [Sleep scripts](SLEEP_LAYOUTS.md) and [powered dashboards](DASHBOARD.md) use separate callbacks and a smaller drawing API.
+
 New to cartridges? [Build Pocket Tally as a folder](MAKE_A_CARTRIDGE.md) using two text files, or start with the [AI coding prompts](MAKE_A_CARTRIDGE.md#prompts-for-an-ai-coding-agent).
 
 **Target Devices:** All Inkade ESP32-S3 e-readers (Reference: **Xteink X4 Classic**, `480×800`, physical buttons)  
@@ -231,5 +233,7 @@ Confirm to reload or Back to return to the Apps launcher or the originating file
 Hold Confirm in **Apps & Games**, start the live development server, and open `/apps` at the displayed address. Update the folder or package on the card, then launch by ID or reload the active guest. The console polls the app log. See the [HTTP endpoints](../webserver-endpoints.md) and the [M4 cartridge builder](../../scripts/build_m4.py).
 
 ---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/controls.md)

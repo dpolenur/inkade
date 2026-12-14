@@ -3,8 +3,9 @@
 ### Build Commands
 
 Use the [existing environment](environment.md#build-in-an-existing-environment).
-Run the selected `pio run -e <environment>` target; `pio run` selects `default`.
-Host suites use `pio run -t unit-tests` or their existing CMake/CTest commands.
+Run `bash scripts/wsl_build.sh <target>` from the checkout. The default is `x4c`.
+Follow the [host, simulator and QEMU commands](../../docs/contributing/testing-debugging.md).
+Use one wrapper invocation at a time. The mirror uses rsync with deletion.
 
 ### Compact build output
 
@@ -21,7 +22,7 @@ is an environment issue, not a completed firmware build.
 ### Code Quality
 
 Use `./bin/clang-format-fix -g` on every host, including formatter diagnostics;
-never invoke or probe raw `clang-format`. Run `pio check` when relevant.
+never invoke or probe raw `clang-format`. Run `bash scripts/wsl_build.sh check x4c` when relevant.
 
 ### Testing and Verification Workflow
 
@@ -38,8 +39,7 @@ alter firmware output/build. Check ignored outputs before staging, using the
 Human device checks cover changed behavior, relevant orientations/remapping,
 and resource/cache effects. Changed input, display, or layout paths cover all
 four orientations: portrait, inverted, landscape CW, and landscape CCW.
-C3 baseline target: more than 50 KB free and no leaks;
-measure internal/PSRAM heaps and largest blocks separately across relevant repeated
+For the Inkade S3 baseline, measure internal/PSRAM heaps and largest blocks separately across relevant repeated
 book, dictionary, font, or WiFi transitions. Free bytes alone do not prove an
 allocation will fit. For layout changes, back up progress and verify affected
 cache regeneration, including TXT/Markdown and partial-build resume when relevant.

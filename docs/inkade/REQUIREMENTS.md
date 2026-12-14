@@ -4,7 +4,7 @@
 [Upstream reader scope](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/SCOPE.md)
 
 **Primary Reference Target:** Xteink X4 Classic (`env:x4c`)  
-These requirements describe design targets. For delivered behavior use the [SDK](APP_SDK.md) and [measured roadmap](ROADMAP.md). The 3.8 MB release target below is aspirational. The M4 development images are about 5.73–5.75 MB.
+These requirements describe design targets. For delivered behavior use the [SDK](APP_SDK.md) and [measured roadmap](ROADMAP.md). The 3.8 MB release target below is aspirational. The [latest measured dashboard builds](ROADMAP.md) are about 5.77–5.79 MB. Historical design targets below do not establish delivered API behavior. Use [the handoff](HANDOFF.md) to find the implementation and tests.
 
 ---
 
@@ -70,11 +70,11 @@ Core principles:
 
 ### 4.2 Dual Execution Runtimes
 * **REQ-APP-04 (Tier 1 — Lua 5.4 Scripting):**
-  * Embed **Lua 5.4** using a custom `lua_Alloc` backed exclusively by a dedicated **PSRAM arena** (default quota: `4 MB` max per app, configurable up to `5 MB`).
+  * Embed **Lua 5.4** using a custom `lua_Alloc` backed exclusively by a dedicated **PSRAM arena** (current [arena](../../lib/InkadeRuntime/InkadeArena.h) default 2 MiB, maximum 4 MiB).
   * Expose the `ink.*` standard library and an event-driven game/app loop (`ink.init`, `ink.update(dt)`, `ink.draw(gfx)`, `ink.buttonDown`, `ink.buttonUp`, `ink.exit`).
   * Enforce an instruction-count hook (`lua_sethook`) every N VM instructions (default `50,000`) to check the System Escape Chord and a per-tick execution watchdog (default `3,000 ms` without returning to the host loop) so infinite loops in user scripts are cleanly interruptible.
 * **REQ-APP-05 (Tier 2 — WebAssembly `.wasm` via WAMR):**
-  * Embed **WAMR (WebAssembly Micro Runtime)** in Fast Interpreter mode (`wasm32`, MVP + bulk-memory/sign-ext as supported) with linear memory and runtime heaps allocated exclusively in **PSRAM** (default linear memory limit: `4 MB` / 64 pages max).
+  * Embed **WAMR (WebAssembly Micro Runtime)** in Fast Interpreter mode (`wasm32`, MVP + bulk-memory/sign-ext as supported) with linear memory and runtime heaps allocated exclusively in **PSRAM** (the default 4 MiB arena is shared by the module, execution stack and linear memory).
   * Expose the unified `InkadeHostAPI_v1` ABI under the WASM import module `"inkade_v1"`.
   * Any WASM trap (out-of-bounds memory access, integer divide-by-zero, unreachable instruction, stack overflow) shall be caught cleanly by WAMR and presented in an on-device **App Fault Dialog** with stack/trap summary — never triggering an ESP32 Guru Meditation reboot.
 * **REQ-APP-06 (Zero-ESP-IDF Guest Toolchain):** Building a `.wasm` app for Inkade shall require only standard cross-platform compilers (`clang --target=wasm32`, `rustc --target=wasm32-unknown-unknown`, or `zig build -Dtarget=wasm32-freestanding`) plus a single-file `inkade_app.h` / language binding — **no Espressif ESP-IDF or Xtensa toolchain installation required**.
@@ -147,8 +147,18 @@ Core principles:
 
 | Resource | Upstream S3 Budget | Inkade Target / Limit | Notes |
 | :--- | :--- | :--- | :--- |
-| **Flash App Binary** | `0x640000` (6.25 MB per OTA slot in `partitions.csv`) | `<= 3.8 MB` release binary | Lua 5.4 (~160 KB) + WAMR Fast Interp (~95 KB) + MD4C (~30 KB) + FB2 (~25 KB) add ~310 KB total |
+| **Flash App Binary** | `0x640000` (6.25 MiB per OTA slot in `partitions.csv`) | `<= 3.8 MB` release binary | Lua 5.4 (~160 KB) + WAMR Fast Interp (~95 KB) + MD4C (~30 KB) + FB2 (~25 KB) add ~310 KB total |
 | **PSRAM (8 MB total)** | Unused by apps; used for TTF & display/PNG | Dedicated `4.0 MB` App Arena + `0.5 MB` App Framebuffers/Sprites | Leaves > 3.0 MB PSRAM for FreeType TTF, Wi-Fi/TLS, and book caches |
 | **Internal DMA SRAM** | Shared by Wi-Fi/BLE/FreeRTOS/SDMMC | Zero app-heap allocations in internal SRAM | App VM heaps strictly forced to `MALLOC_CAP_SPIRAM` |
 | **Fast Refresh Latency (X4C)** | ~100–150 ms (`FAST_REFRESH`) | `< 160 ms` input-to-photon in `FAST_MONO` | Differential dirty-rect transfer + async panel trigger |
 | **Idle Power Draw** | Zero panel draws when static | `0` refreshes on unchanged frames; Wi-Fi OFF; auto-sleep respected unless app holds active wake lock | — |
+
+## 9. Sleep and powered displays
+
+- **REQ-SLP-01** Preserve ordinary battery sleep. Support a preview, separate reading and non-reading layouts and optional [restricted Lua scripts](SLEEP_LAYOUTS.md). Keep book sharing off by default.
+- **REQ-SLP-02** Only enter [dashboard mode](DASHBOARD.md) when enabled and external power is detected at sleep entry. Restore the saved frame on unplug and resume normal wake handling on Power. Avoid redrawing identical frames.
+- **REQ-SLP-03** Keep network configuration separate from Lua. Support named, bounded JSON reads and verified HTTPS for bearer tokens. Stop the radio between polls. Test offline, missing data, power loss and warm restarts. Record hardware limitations separately from emulated behavior.
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)

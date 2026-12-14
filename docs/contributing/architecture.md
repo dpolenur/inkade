@@ -1,5 +1,7 @@
 # Inkade firmware architecture
 
+See the [maintainer source map](../inkade/HANDOFF.md#find-the-code) and [power and sleep flow](../inkade/ARCHITECTURE.md#8-sleep-and-dashboard-ownership).
+
 See the [Inkade runtime architecture](../inkade/ARCHITECTURE.md) for the PSRAM arena, WAMR, Lua and document providers. The native reader and app launcher share the activity manager. Only one foreground cartridge runs at a time.
 
 Inkade runs on ESP32-S3 boards with 8 MB PSRAM. The default PlatformIO environment is `x4c`.
@@ -224,5 +226,7 @@ Before implementing larger ideas, check:
 - [GOVERNANCE.md](../../GOVERNANCE.md)
 
 ---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/contributing/architecture.md)

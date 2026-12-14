@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Install Inkade
+    url: https://github.com/dpolenur/inkade/blob/inkade/docs/FLASHING.md
+    about: Match the board to the correct file and check USB or SD update steps.
+  - name: Maintainer handoff
+    url: https://github.com/dpolenur/inkade/blob/inkade/docs/inkade/HANDOFF.md
+    about: Find the source map, environment setup, verification history and open work.
   - name: Inkade scope
     url: https://github.com/dpolenur/inkade/blob/inkade/SCOPE.md
     about: Decide where a reader, app host or cartridge feature belongs.

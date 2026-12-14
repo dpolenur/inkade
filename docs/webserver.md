@@ -6,6 +6,10 @@ Hold Confirm in **Apps & Games** and choose **Start Live Dev Server**. On a trus
 
 The web console at `/apps` and the SD folder `/apps/` serve different purposes. See the [Inkade endpoints](webserver-endpoints.md) and [SDK](inkade/APP_SDK.md).
 
+## Dashboard files
+
+The live development server manages foreground cartridges. Copy [dashboard examples](../examples/dashboards/README.md) and their private configuration directly to the SD card. The [web file interface](webserver-endpoints.md) restricts `/.crosspoint/dashboard.json` and `/.crosspoint/dashboard.pem`.
+
 ## Reader transfers
 
 This guide explains how to use Inkade's built-in web server for file
@@ -184,5 +188,7 @@ Endpoint details are documented in [webserver-endpoints.md](./webserver-endpoint
 - [Troubleshooting](./troubleshooting.md)
 
 ---
+
+[Inkade docs](README.md) · [User guide](../USER_GUIDE.md) · [Maintainer handoff](inkade/HANDOFF.md)
 
 [CrossPoint Reader upstream reference](https://github.com/crosspoint-reader/crosspoint-reader/blob/83e76c766e6f2faa4f5eb0fd328d79ff790f6a23/docs/webserver.md)

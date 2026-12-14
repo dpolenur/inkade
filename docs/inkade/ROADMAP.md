@@ -7,6 +7,12 @@
 
 ---
 
+## Current handoff
+
+[Start a new session](HANDOFF.md) · [Flash Inkade](../FLASHING.md) · [Run the checks](../contributing/testing-debugging.md)
+
+M0–M4 and sleep customization are implemented. The most recent firmware work is [5ea687b3](https://github.com/dpolenur/inkade/commit/5ea687b37683a18c12d6f83eeb52ed0a3bd53c17). Physical X4 Classic verification remains open. Historical measurements below belong to their respective revisions. No M5 scope has been assigned.
+
 ## Milestone 0 (M0): S3-Only Baseline & Rebrand — **Completed (2026-12-09)**
 
 **Goal:** Cleanly prune `ESP32-C*` targets, establish `x4c` as the default PlatformIO build, and verify reader compatibility on Xteink X4 Classic.
@@ -143,3 +149,24 @@ Compared with M3, x4c used 904 additional bytes of flash and the same static RAM
 The warmed launcher retained the same free PSRAM and largest block across the 50 measured cycles. Heap inspection found no corrupt blocks.
 
 **Physical X4 Classic check.** Flash the x4c image and install the pack. Check rocker navigation, short and held Back, fast cursor updates and grayscale legibility. Exit Sudoku and check for residual marks. Save and cancel notes, open a saved note in Browse Files, and check that review progress survives a restart. Try a live weather request with saved Wi-Fi, then interrupt an unavailable connection with Back and resume. Verify radio teardown, developer access-point continuity and stable warmed PSRAM over repeated launches.
+
+## After M4 — sleep layouts and USB dashboard
+
+**December 13, 2026.** Added separate reading and non-reading [sleep layouts](SLEEP_LAYOUTS.md), preview and restricted Lua rendering. The optional [powered dashboard](DASHBOARD.md) uses named feeds. [Three demos](../../examples/dashboards/README.md) include a weather forecast, stock watchlist and Home Assistant overview.
+
+| Development build | Static RAM (bytes) | Flash used (bytes) | Application file (bytes) |
+| --- | ---: | ---: | ---: |
+| x4c | 115,940 | 5,760,831 | 5,766,096 |
+| x4pro | 116,084 | 5,781,514 | 5,786,784 |
+
+These local measurements were taken before committing the implementation. Build metadata can change after a commit. Use the image for the correct target and verify its origin.
+
+- The Inkade M1–M4 host suite, sleep Lua and feed tests, Python checks and 1,245 CTest cases passed. Both board builds and the Classic simulator built successfully.
+- The Classic simulator exercised local HTTP fixtures, unchanged and changed frames, power wake, and all three demos in offline and mock-feed modes. A separate test-only unplug simulation restored all 48,000 framebuffer bytes after a buffer loan. The standard simulator does not provide physical cable detection.
+- X4 Pro QEMU passed the 29-step static layout scenario and the 16-step dashboard wake scenario. The resumed page matched its original screenshot and the temporary Quick Resume file was gone. Each offline example passed nine steps. The four sample weather responses were checked from a desktop. Stock and home feeds used mock data.
+
+**Open checks.** Complete [the hardware checklist](DASHBOARD.md#check-on-a-reader), including USB detection at full charge, wake during a slow request, unplug after book sync and TLS on a cold boot. The on-device updater still queries CrossPoint. Use [manual installation](../FLASHING.md) for Inkade. No physical hardware results are claimed.
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)

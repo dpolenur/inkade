@@ -1,5 +1,7 @@
 # Inkade project governance
 
+The [maintainer handoff](docs/inkade/HANDOFF.md) records outstanding validation and release work. Follow [the contribution guide](CONTRIBUTING.md) for reports and patches. The inherited [funding link](.github/FUNDING.yml) supports upstream CrossPoint Reader.
+
 Work on the [Inkade repository](https://github.com/dpolenur/inkade) targets the `inkade` branch. Inkade maintainers make decisions about this fork's scope, hardware support, releases and maintenance. Upstream decisions apply to the upstream project.
 
 ## Proposing a change

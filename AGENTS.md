@@ -1,23 +1,21 @@
-# Inkade Fork Overrides (Read First)
+# Inkade agent guide
 
-This repository is the **Inkade** (*Ink + Arcade*) fork of CrossPoint Reader on branch `inkade`. Where upstream CrossPoint guidance below conflicts with Inkade's fork architecture, **follow these rules first**:
+Inkade is a fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader). Work against the **inkade** branch in [dpolenur/inkade](https://github.com/dpolenur/inkade). The SDK and upstream sources include other boards and branches. Inkade's hardware and workflow rules take precedence.
 
-- **Source of Truth Docs:** Read [ROADMAP.md](docs/inkade/ROADMAP.md) (current milestone status and measured footprints), [ARCHITECTURE.md](docs/inkade/ARCHITECTURE.md), [REQUIREMENTS.md](docs/inkade/REQUIREMENTS.md), and [EMULATORS.md](docs/inkade/EMULATORS.md) at session start.
-- **ESP32-S3 + PSRAM Baseline:** `ESP32-C3` / `ESP32-C61` targets were dropped in M0. Supported targets are the 7 ESP32-S3 + 8 MB OPI PSRAM boards (`x4c` default/primary, `x4pro`, `sticky`, `metalio_eink4`, `papermono`, `eego_a4`, `picco`). All app/VM heaps (Lua 5.4, WAMR `.wasm`, app framebuffers) must allocate via `InkadeArena` / PSRAM — never internal SRAM.
-- **WSL Build Pipeline (Never run `pio` directly on `/mnt/c/`):**
-  - Build and test from Windows via `wsl bash /mnt/c/Dev/eink/inkade/scripts/wsl_build.sh <cmd>` (or `./scripts/wsl_build.sh <cmd>` inside WSL), which rsyncs to `~/build/inkade` on native ext4.
-  - **Never run two `wsl_build.sh` commands concurrently** (they share `~/build/inkade`).
-  - Common commands: `wsl_build.sh x4c`, `wsl_build.sh x4pro`, `wsl_build.sh sim-build`, `wsl_build.sh test`.
-- **Inkade Host & QEMU Verification:**
-  - M1 + M2 host C++ tests: `wsl bash /mnt/c/Dev/eink/inkade/scripts/run_inkade_host_tests.sh` (uses `ArduinoJson` headers synced into `~/build/inkade/.pio/libdeps/x4pro/...`, so run `wsl_build.sh x4pro` once first on a fresh WSL environment).
-  - Headless hardware E2E (`x4pro`): `c:\Dev\eink\tools\eink-qemu\bin\eink-qemu.exe run --turbo --machine x4pro --out <out_dir> --put c:\Dev\eink\inkade\fs_\apps\grid_demo=/apps --script c:\Dev\eink\inkade\test\qemu\m2_e2e.steps c:\Dev\eink\inkade\.pio\build\x4pro` (also see [inkade_qemu.py](scripts/inkade_qemu.py)).
-- **Agent Handoff Convention:** Keep [ROADMAP.md](docs/inkade/ROADMAP.md) accurate after each milestone. Do **not** commit or push without explicit human approval.
+## Start here
 
----
+1. Read the [handoff](docs/inkade/HANDOFF.md), [roadmap](docs/inkade/ROADMAP.md), [architecture](docs/inkade/ARCHITECTURE.md), [requirements](docs/inkade/REQUIREMENTS.md) and [emulator guide](docs/inkade/EMULATORS.md). Check current source before relying on historical measurements.
+2. Run `uname -s` in the build shell, then `git branch --show-current`, `git remote -v`, `git status --short` and `git submodule status`. Preserve local changes. A fresh clone need not have an upstream remote.
+3. Target ESP32-S3 boards with 8 MB PSRAM. The button-only `x4c` is primary. The others are `x4pro`, `sticky`, `metalio_eink4`, `papermono`, `eego_a4` and `picco`. Use InkadeArena and PSRAM for guest heaps and app framebuffers. C3 and C61 targets were dropped in M0.
 
-# CrossPoint Reader agent guide
+## Build and test
 
-CrossPoint Reader is open-source e-reader firmware for Xteink and other FreeInk-supported devices. Its mission is a lightweight, high-performance reading experience focused on EPUB rendering. The X3/X4's ESP32-C3 remains the resource baseline: roughly 380 KB usable RAM, no PSRAM, and a single framebuffer sized for the selected panel. Other board profiles have different CPUs, display sizes, input, and memory capabilities; check the selected profile before assuming them.
+Run [the WSL wrapper](scripts/wsl_build.sh) from the checkout, one invocation at a time. Use `bash scripts/wsl_build.sh x4c` in WSL or `wsl bash scripts/wsl_build.sh x4c` from the repository root in PowerShell. The runner syncs with deletion into `~/build/inkade`. Reserve that directory for the mirror and keep source edits in the checkout. Never run PlatformIO directly under `/mnt/c/`.
+
+- Follow [setup](docs/contributing/getting-started.md) and [test commands](docs/contributing/testing-debugging.md). Build `x4pro` first for ArduinoJson. Run `bash scripts/run_inkade_host_tests.sh` for M1–M4 and sleep Lua, then `bash scripts/wsl_build.sh test` for Python and CTest.
+- Build `x4c`, `x4pro` and `sim-build` as applicable. The Classic simulator tests buttons and local HTTP fixtures. Use [eink-qemu](docs/inkade/EMULATORS.md) for S3 binaries on X4 Pro. Hardware testing remains separate.
+- Distinguish [foreground apps](docs/inkade/APP_SDK.md), [static sleep](docs/inkade/SLEEP_LAYOUTS.md) and the [USB dashboard](docs/inkade/DASHBOARD.md). Keep private SD data, configuration, credentials and generated binaries out of Git.
+- Update the roadmap after a milestone. Follow the human ownership and firmware handoff rules below.
 
 ## FreeInk SDK
 
@@ -29,9 +27,7 @@ Use the [SDK documentation](freeink-sdk/docs/README.md) and
 Check `git submodule status`: a different local SDK revision must be accounted
 for, not silently treated as the pinned firmware dependency.
 
-## Start here
-
-At session start, run `uname -s`, `git branch --show-current`, `git remote -v`, and `git status --short`. Integration work targets `develop`.
+## Working conventions
 
 Act as a senior embedded C++ engineer. Base claims on repository evidence: cite the paths and line numbers that justify a proposed change. Explain the mechanism behind performance or memory claims and justify every new heap allocation. For every fix, tell the human how to verify it.
 

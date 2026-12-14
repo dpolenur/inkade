@@ -79,3 +79,15 @@ Both providers feed the reader's existing book metadata and section layout pipel
 - [FictionBook2](../../lib/Fb2/Fb2.cpp) reads raw and zipped FB2, decodes source text, extracts metadata and embedded images, and builds a section hierarchy with note targets.
 
 See [file formats](../file-formats.md) for inherited cache structures and the [roadmap](ROADMAP.md) for tested formats and limitations.
+
+## 8. Sleep and dashboard ownership
+
+[SleepActivity](../../src/activities/boot_sleep/SleepActivity.cpp) renders the ordinary sleep screen first. [SleepLua](../../src/apps/lua/SleepLua.cpp) compiles a bounded drawing plan in a temporary 256 KiB PSRAM arena. Static scripts receive no network API. Reader details require an explicit setting. A sleep script is separate from a foreground cartridge and does not load `app.json`.
+
+For an enabled dashboard on detected power, [enterDeepSleep](../../src/main.cpp) saves the monochrome frame before book sync can borrow and clear it. After foreground network shutdown, [PoweredDashboard](../../src/activities/boot_sleep/PoweredDashboard.cpp) owns power polling, the last rendered frame and Wi-Fi. Two 480 × 800 monochrome frames use 96,000 bytes in PSRAM. A refresh starts a new restricted VM. Firmware resolves up to four configured names, performs GET requests outside the Lua callbacks and provides scalar strings to the script. [DashboardFeed](../../src/apps/lua/DashboardFeed.h) handles restrictions and JSON extraction. [ProtectedPaths](../../src/network/ProtectedPaths.h) covers the private configuration and CA files.
+
+The device remains awake, turns off Wi-Fi between refreshes and skips identical images. Unplug restores the ordinary frame before sleep. A new power-button press restarts through the normal sleep-wake path, including Quick Resume cleanup and reader recovery. The Classic and Pro charging signal may drop at full charge. See [configuration](DASHBOARD.md) and [test coverage](ROADMAP.md).
+
+---
+
+[Inkade docs](../README.md) · [User guide](../../USER_GUIDE.md) · [Maintainer handoff](../inkade/HANDOFF.md)
